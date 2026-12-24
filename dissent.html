@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,6 +38,7 @@
 </header>
 
 
+<form id="madlib-form">
 <main>
 
     <div class="inputs">
@@ -53,8 +54,8 @@
 
         <label>
             A villain name
-            <input id="villianInputBox"
-                   name="villian"
+            <input id="villainInputBox"
+                   name="villain"
                    type="text"
                    required
                    placeholder="Lex Luthor, Thanos...">
@@ -240,12 +241,13 @@
 </main>
 
 
-<button id="submitButton" type="button">
+<button id="submitButton" type="submit">
     Dissenting Madlib
 </button>
+</form>
 
 
-<script src="script.js"> </script>
+<script type="module" src="./scripts/dissentCode.js"></script>
 
 </body>
 </html>
