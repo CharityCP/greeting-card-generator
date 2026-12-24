@@ -1,8 +1,14 @@
 const form = document.querySelector("#madlib-form");
 const storyOutput = document.querySelector("#story-output");
+const transmissionStatus = document.querySelector("#transmission-status");
+const initialOutput = "Complete all transmission parameters, then generate your story.";
 
-if (!(form instanceof HTMLFormElement) || !(storyOutput instanceof HTMLTextAreaElement)) {
-    throw new Error("Dissent Mad Lib form elements are missing.");
+if (
+    !(form instanceof HTMLFormElement)
+    || !(storyOutput instanceof HTMLDivElement)
+    || !(transmissionStatus instanceof HTMLParagraphElement)
+) {
+    throw new Error("Mission terminal elements are missing.");
 }
 
 form.addEventListener("submit", (event) => {
@@ -10,7 +16,7 @@ form.addEventListener("submit", (event) => {
 
     const answers = Object.fromEntries(new FormData(form));
 
-    storyOutput.value =
+    storyOutput.textContent =
         `Long after the world had been destroyed, the last survivors lived among the ruins of ${answers.apocalypticLocation}. `
         + `The forces of good, led by ${answers.hero}, a brave warrior carrying the ${answers.artifact}. `
         + `Their great enemy was ${answers.villain}, the ruler of the ${answers.adjective1} empire. `
@@ -38,4 +44,13 @@ form.addEventListener("submit", (event) => {
         + `The survivors looked toward the ruined sky as the hero declared, `
         + `"Even after the end of the world, there is still hope." `
         + `And for the first time in generations, humanity believed that the future could be ${answers.adjective3}.`;
+
+    storyOutput.classList.add("has-transmission");
+    transmissionStatus.textContent = "Transmission generated";
+});
+
+form.addEventListener("reset", () => {
+    storyOutput.textContent = initialOutput;
+    storyOutput.classList.remove("has-transmission");
+    transmissionStatus.textContent = "Awaiting input";
 });

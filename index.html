@@ -1,39 +1,208 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Join "The Synth Nova Chronicles"</title>
-	<link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/alfuix/dist/css/alfuix.min.css">
-	  
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
-		<link rel="stylesheet" href= "style.css">
-	</head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071f2b">
+    <title>Synth Nova Mission Transmission Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+</head>
 <body>
- <header> 
-	<h1>Synth Nova Chronicles</h1>
-			<div class= "navigate">
-				<nav>
-					<ul>
-						<li><b><a href="unity.html">Unity</a></b></li>
-						<li><b><a href="dissent.html">Dissent</a></b></li>
-						<li><b><a href="domination.html">Domination</a></b></li>
-						<li><b><a href="elite.html">Elitest</a></b></li>
+    <div class="page-shell" data-interface="mission-terminal">
+        <header class="site-header">
+            <a class="brand-lockup" href="./index.html" aria-label="Synth Nova Chronicles home">
+                <span class="brand-sigil" aria-hidden="true">SN</span>
+                <span>
+                    <span class="eyebrow">CHRONICLES / TRANSMISSION NETWORK</span>
+                    <span class="brand-name">Synth Nova Chronicles</span>
+                </span>
+            </a>
+            <p class="creator-credit">A universe of stories by <span>Charity Perkins</span></p>
+        </header>
 
-					</ul>
-				</nav>
-			</div>
-	  
-  </header>
+        <nav class="faction-navigation" aria-label="Faction navigation">
+            <ul>
+                <li>
+                    <span class="faction-tab is-coming-soon" aria-disabled="true">
+                        <span>Unity</span>
+                        <small>Coming soon</small>
+                    </span>
+                </li>
+                <li>
+                    <a class="faction-tab is-active" href="./index.html" aria-current="page">
+                        <span>Dissent</span>
+                        <small>Active Mad Lib</small>
+                    </a>
+                </li>
+                <li>
+                    <span class="faction-tab is-coming-soon" aria-disabled="true">
+                        <span>Domination</span>
+                        <small>Coming soon</small>
+                    </span>
+                </li>
+                <li>
+                    <span class="faction-tab is-coming-soon" aria-disabled="true">
+                        <span>Elite</span>
+                        <small>Coming soon</small>
+                    </span>
+                </li>
+            </ul>
+        </nav>
 
-	<h2> Let's Game Ourselves To Understanding </h2>
+        <main id="main-content">
+            <section class="terminal-heading" aria-labelledby="terminal-title">
+                <div>
+                    <p class="eyebrow">MISSION CONTROL / LIVE SESSION</p>
+                    <h1 id="terminal-title">Mission Transmission Terminal</h1>
+                    <p class="tagline">Let's Game Ourselves To Understanding</p>
+                </div>
+                <p class="terminal-indicator"><span aria-hidden="true"></span> Dissent channel online</p>
+            </section>
 
+            <div class="transmission-grid">
+                <section class="terminal-panel input-panel" aria-labelledby="form-title">
+                    <header class="panel-heading">
+                        <span class="panel-index" aria-hidden="true">01</span>
+                        <div>
+                            <p class="eyebrow">TRANSMISSION PARAMETERS</p>
+                            <h2 id="form-title">Dissent Mad Lib</h2>
+                        </div>
+                    </header>
+                    <p class="panel-instructions" id="form-instructions">Complete each field to assemble your story transmission.</p>
 
-			
+                    <form id="madlib-form" aria-describedby="form-instructions">
+                        <div class="inputs-grid">
+                            <label class="field" for="heroInputBox">
+                                <span>A hero name</span>
+                                <input id="heroInputBox" name="hero" type="text" required placeholder="Superman, Captain America...">
+                            </label>
 
+                            <label class="field" for="villainInputBox">
+                                <span>A villain name</span>
+                                <input id="villainInputBox" name="villain" type="text" required placeholder="Lex Luthor, Thanos...">
+                            </label>
+
+                            <label class="field" for="adjective1InputBox">
+                                <span>First adjective</span>
+                                <input id="adjective1InputBox" name="adjective1" type="text" required placeholder="Small, blue...">
+                            </label>
+
+                            <label class="field" for="locationInputBox">
+                                <span>Post-apocalyptic location</span>
+                                <input id="locationInputBox" name="apocalypticLocation" type="text" required placeholder="Wastelands, city ruins...">
+                            </label>
+
+                            <label class="field" for="weaponInputBox">
+                                <span>Sci-fi weapon</span>
+                                <input id="weaponInputBox" name="sciFiWeapon" type="text" required placeholder="Lightsaber, plasma gun...">
+                            </label>
+
+                            <label class="field" for="vehicleInputBox">
+                                <span>Type of vehicle</span>
+                                <input id="vehicleInputBox" name="vehicleType" type="text" required placeholder="Mercedes, BMW...">
+                            </label>
+
+                            <label class="field" for="alienInputBox">
+                                <span>An alien creature</span>
+                                <input id="alienInputBox" name="alienCreature" type="text" required placeholder="Klingon, Vulcan...">
+                            </label>
+
+                            <label class="field" for="verb1InputBox">
+                                <span>First verb</span>
+                                <input id="verb1InputBox" name="verb1" type="text" required placeholder="Dance, run...">
+                            </label>
+
+                            <label class="field" for="adjective2InputBox">
+                                <span>Second adjective</span>
+                                <input id="adjective2InputBox" name="adjective2" type="text" required placeholder="Frantically, surprisingly...">
+                            </label>
+
+                            <label class="field" for="artifactInputBox">
+                                <span>Name of powerful artifact</span>
+                                <input id="artifactInputBox" name="artifact" type="text" required placeholder="Infinity Stones, Vibranium...">
+                            </label>
+
+                            <label class="field" for="pluralNounInputBox">
+                                <span>A plural noun</span>
+                                <input id="pluralNounInputBox" name="pluralNoun" type="text" required placeholder="Puppies, bowling balls...">
+                            </label>
+
+                            <label class="field" for="verbIngInputBox">
+                                <span>Verb ending in -ing</span>
+                                <input id="verbIngInputBox" name="verbIng" type="text" required placeholder="Creating, exercising...">
+                            </label>
+
+                            <label class="field" for="explosionInputBox">
+                                <span>Type of explosion</span>
+                                <input id="explosionInputBox" name="explosion" type="text" required placeholder="Bombs, fire bursts...">
+                            </label>
+
+                            <label class="field" for="adjective3InputBox">
+                                <span>Third adjective</span>
+                                <input id="adjective3InputBox" name="adjective3" type="text" required placeholder="Fastest, tallest...">
+                            </label>
+
+                            <label class="field" for="bodyPartInputBox">
+                                <span>A body part</span>
+                                <input id="bodyPartInputBox" name="bodyPart" type="text" required placeholder="Arm, leg, knee...">
+                            </label>
+
+                            <label class="field" for="futureTechInputBox">
+                                <span>Futuristic technology</span>
+                                <input id="futureTechInputBox" name="futureTech" type="text" required placeholder="Hover cars, beam transporter...">
+                            </label>
+
+                            <label class="field" for="soundEffectInputBox">
+                                <span>Sound effect</span>
+                                <input id="soundEffectInputBox" name="soundEffect" type="text" required placeholder="Kablam, Splatt...">
+                            </label>
+
+                            <label class="field" for="verb2InputBox">
+                                <span>Second verb</span>
+                                <input id="verb2InputBox" name="verb2" type="text" required placeholder="Fry, simmer...">
+                            </label>
+
+                            <label class="field" for="battleCallInputBox">
+                                <span>Battle call</span>
+                                <input id="battleCallInputBox" name="battleCall" type="text" required placeholder="Hoorah, Banzai...">
+                            </label>
+
+                            <label class="field" for="adjective4InputBox">
+                                <span>Fourth adjective</span>
+                                <input id="adjective4InputBox" name="adjective4" type="text" required placeholder="Green, slimy...">
+                            </label>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="button button-primary" type="submit">Generate Transmission</button>
+                            <button class="button button-secondary" type="reset">Reset</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="terminal-panel output-panel" aria-labelledby="output-title">
+                    <header class="panel-heading output-heading">
+                        <span class="panel-index" aria-hidden="true">02</span>
+                        <div>
+                            <p class="eyebrow">INCOMING / OUTGOING</p>
+                            <h2 id="output-title">Narrative Transmission</h2>
+                        </div>
+                        <p id="transmission-status" class="transmission-status" role="status" aria-live="polite">Awaiting input</p>
+                    </header>
+                    <p class="output-instructions">Your completed Dissent chronicle will appear below.</p>
+                    <div id="story-output" class="story-output" role="region" aria-labelledby="output-title" aria-live="polite" aria-atomic="true" tabindex="0">Complete all transmission parameters, then generate your story.</div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="site-footer">
+            <span>SYNTH NOVA CHRONICLES</span>
+            <span>Transmission terminal by Charity Perkins</span>
+        </footer>
+    </div>
+    <script type="module" src="./scripts/dissentCode.js"></script>
 </body>
-
 </html>

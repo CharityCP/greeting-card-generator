@@ -1,14 +1,10 @@
-<h1> Synth Nova Chronicles </h1>
-<p>This project is part of a portfolio of content that will build out my Synth Nova Chronicles series.
-The Dissent button takes you to the Madlib game. 
-The page will eventually be a part of a full website that presents Synth Nova Chronicles and it's many elements</p>
-<ul>
-  <li> Character Knowledge <li>
-  <li> Games</li>
-  <li> AI prescence</li>
-  <li> Character Skin Development</li>
-  <li> And much more........</li>
-</ul>
+# Synth Nova Mission Transmission Terminal
+
+The Synth Nova Chronicles terminal is a vanilla HTML, CSS, and JavaScript
+project built with Vite and Bun. The homepage opens directly to the Dissent
+Mad Lib. Unity, Domination, and Elite are shown as coming soon; their stories
+and tools have not been implemented. The legacy `dissent.html` URL redirects
+to the homepage.
 
 ## Development
 
@@ -19,16 +15,15 @@ bun install
 bun run dev
 ```
 
-Build the existing HTML pages for production, or preview that build locally:
+Build the existing HTML entry points for production, or preview the build:
 
 ```sh
 bun run build
 bun run preview
 ```
 
-Vite builds `index.html`, `dissent.html`, `domination.html`, `elite.html`, and
-`unity.html` into `dist/`. Its base path is configured for the project site at
-`/greeting-card-generator/`.
+The production build is written to `dist/`. Vite uses the project-site base
+path `/greeting-card-generator/` for GitHub Pages.
 
 ## GitHub Pages deployment
 
