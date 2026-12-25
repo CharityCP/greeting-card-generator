@@ -14,7 +14,10 @@ const localArchiveBaseUrl = import.meta.env.DEV ? __LOCAL_ARCHIVE_BASE_URL__ : "
 const configuredRegistry = configureMissionRegistry(
     missionRegistry,
     localArchiveBaseUrl || PRODUCTION_ARCHIVE_BASE_URL,
-    { enableD002Evidence: Boolean(localArchiveBaseUrl) },
+    {
+        enableD002Evidence: Boolean(localArchiveBaseUrl),
+        enableD003Evidence: Boolean(localArchiveBaseUrl),
+    },
 );
 const mission = configuredRegistry.factions
     .flatMap((faction) => faction.templates)
@@ -370,8 +373,10 @@ function renderJournal(state) {
         || !checkpoint.evidenceReference;
     archiveEvidenceInstructions.textContent = variant.id === "D-001"
         ? "Visit the Synth Nova Archives and identify the record that supports human and peaceful AI coexistence."
-        : "Review the recovered intelligence records for evidence of an anonymous operative.";
-    if (checkpoint?.destinationUrl && translated) {
+        : variant.id === "D-002"
+            ? "Review the recovered intelligence records for evidence of an anonymous operative."
+            : "Submit the Archive record reference associated with this investigation.";
+    if (checkpoint?.destinationUrl && checkpoint.status === "available" && translated) {
         archiveLink.href = checkpoint.destinationUrl;
         archiveLink.hidden = false;
         archiveLink.textContent = `Open ${checkpoint.destination}`;
