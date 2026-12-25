@@ -391,8 +391,7 @@ function validateCipherVariants(mission) {
             || typeof variant.id !== "string"
             || ids.has(variant.id)
             || variant.missionId !== mission.id
-            || typeof variant.encodedMessage !== "string"
-            || !variant.encodedMessage.trim()
+            || !isValidEncodedMessage(variant.encodedMessage)
             || typeof variant.expectedTranslation !== "string"
             || !variant.expectedTranslation.trim()
             || !Array.isArray(variant.investigationPathway)
@@ -405,12 +404,45 @@ function validateCipherVariants(mission) {
                 && !isNonEmptyString(variant.investigationDirective)
             )
             || (
+                variant.missionNarrative !== undefined
+                && !isNonEmptyString(variant.missionNarrative)
+            )
+            || (
+                variant.discoveryLayer !== undefined
+                && (!Number.isInteger(variant.discoveryLayer) || variant.discoveryLayer < 1)
+            )
+            || (
+                variant.journalCheckpoints !== undefined
+                && (
+                    !Array.isArray(variant.journalCheckpoints)
+                    || variant.journalCheckpoints.length === 0
+                    || !variant.journalCheckpoints.every((checkpoint) =>
+                        isRecord(checkpoint)
+                        && isNonEmptyString(checkpoint.id)
+                        && isNonEmptyString(checkpoint.label)
+                        && ["discovered", "translated", "evidence", "reward", "locked"].includes(checkpoint.completion)
+                    )
+                )
+            )
+            || (
+                variant.discoveryTitle !== undefined
+                && !isNonEmptyString(variant.discoveryTitle)
+            )
+            || (
+                variant.discoveryReward !== undefined
+                && !isNonEmptyString(variant.discoveryReward)
+            )
+            || (
                 variant.investigationCheckpoint !== undefined
                 && (
                     !isRecord(variant.investigationCheckpoint)
                     || !isNonEmptyString(variant.investigationCheckpoint.id)
                     || !isNonEmptyString(variant.investigationCheckpoint.destination)
                     || !["pending-integration", "available"].includes(variant.investigationCheckpoint.status)
+                    || (
+                        variant.investigationCheckpoint.destinationFragment !== undefined
+                        && !isNonEmptyString(variant.investigationCheckpoint.destinationFragment)
+                    )
                 )
             )
             || (
@@ -427,6 +459,30 @@ function validateCipherVariants(mission) {
         }
         ids.add(variant.id);
     }
+}
+
+function isValidEncodedMessage(message) {
+    if (isNonEmptyString(message)) {
+        return true;
+    }
+    return Array.isArray(message)
+        && message.length > 0
+        && message.every((glyph) => {
+            if (!isRecord(glyph) || !isNonEmptyString(glyph.alt)) {
+                return false;
+            }
+            if (glyph.kind === "image") {
+                if (!isNonEmptyString(glyph.src)) {
+                    return false;
+                }
+                try {
+                    return new URL(glyph.src, "https://synth-nova.invalid/").protocol === "https:";
+                } catch {
+                    return false;
+                }
+            }
+            return glyph.kind === "text" && isNonEmptyString(glyph.glyph);
+        });
 }
 
 function validateMissionRegistry(registry) {

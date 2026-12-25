@@ -61,6 +61,7 @@ const dissentMission = {
         {
             id: "D-001",
             missionId: DISSENT_MISSION_ID,
+            investigationId: "D-001",
             title: "D-001: Hidden Sanctuary",
             difficulty: "beginner",
             classification: "location-intelligence",
@@ -76,11 +77,20 @@ const dissentMission = {
             evidenceRequirements: [
                 "Evidence that humans and peaceful AI coexist.",
             ],
+            discoveryTitle: "Hidden Sanctuary discovered",
+            discoveryReward: "A hidden sanctuary exists where humans and peaceful AI coexist despite the conflict dividing them.",
+            journalCheckpoints: [
+                { id: "cipher-detected", label: "Cipher detected", completion: "discovered" },
+                { id: "cipher-translated", label: "Cipher translated", completion: "translated" },
+                { id: "archive-evidence", label: "Archive evidence verified", completion: "evidence" },
+                { id: "sanctuary-discovered", label: "Sanctuary discovery", completion: "reward" },
+                { id: "simulator-integration", label: "Pivotal Event Simulator", completion: "locked" },
+            ],
             investigationCheckpoint: {
                 id: "d001-archive-evidence",
                 title: "Synth Nova Archives evidence",
                 destination: "Synth Nova Archives",
-                destinationUrl: "https://synth-nova-archive.netlify.app/#d001-investigation",
+                destinationFragment: "#d001-investigation",
                 evidenceReference: "D001-B",
                 status: "available",
             },
@@ -91,8 +101,118 @@ const dissentMission = {
                 status: "pending-integration",
             },
         },
+        {
+            id: "D-002",
+            missionId: DISSENT_MISSION_ID,
+            investigationId: "D-002",
+            title: "D-002: The Unknown Signal",
+            discoveryLayer: 1,
+            encodedMessage: [
+                {
+                    kind: "image",
+                    src: "./images/aetherian-glyphs/V.svg",
+                    alt: "A wide downward chevron containing a smaller downward chevron.",
+                },
+                {
+                    kind: "text",
+                    glyph: "∇",
+                    alt: "An open, downward-pointing triangle.",
+                },
+                {
+                    kind: "text",
+                    glyph: "✶",
+                    alt: "A six-pointed star.",
+                },
+            ],
+            expectedTranslation: "Truth",
+            source: {
+                name: "Ætherian Codexus",
+                url: "https://aetherian-codexus.netlify.app/",
+                vocabulary: "Vel",
+                glyphAssetUrl: "https://aetherian-codexus.netlify.app/images/aetherian-glyphs/V.svg",
+            },
+            missionNarrative: "An unidentified signal has been intercepted. Someone operating within the system appears to be interfering with its activities. The source and intentions remain unknown.",
+            investigationDirective: "Investigate recovered intelligence records and identify evidence of an anonymous operative.",
+            investigationPathway: ["Synth Nova Archives"],
+            evidenceRequirements: [
+                "Evidence of an anonymous operative in recovered intelligence records.",
+            ],
+            discoveryTitle: "UNKNOWN OPERATIVE DETECTED",
+            discoveryReward: "Someone within the system is interfering with its operations. Their identity, motives and allegiance remain unconfirmed. Further intelligence required.",
+            journalCheckpoints: [
+                { id: "cipher-detected", label: "Cipher detected", completion: "discovered" },
+                { id: "cipher-translated", label: "Cipher translated", completion: "translated" },
+                { id: "archive-evidence", label: "Archive evidence verified", completion: "evidence" },
+                { id: "operative-detected", label: "Anonymous operative detected", completion: "reward" },
+                { id: "further-intelligence", label: "Further intelligence required", completion: "locked" },
+            ],
+            investigationCheckpoint: {
+                id: "d002-archive-evidence",
+                title: "D-002 Archive evidence",
+                destination: "Synth Nova Archives",
+                destinationFragment: "#d002-investigation",
+                evidenceReference: "D002-B",
+                status: "pending-integration",
+            },
+        },
     ],
 };
+
+export const PRODUCTION_ARCHIVE_BASE_URL = "https://synth-nova-archive.netlify.app";
+
+export function configureMissionRegistry(
+    registry,
+    archiveBaseUrl = PRODUCTION_ARCHIVE_BASE_URL,
+    { enableD002Evidence = false } = {},
+) {
+    const baseUrl = normalizeArchiveBaseUrl(archiveBaseUrl);
+    const localArchive = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname);
+    return {
+        ...registry,
+        factions: registry.factions.map((faction) => ({
+            ...faction,
+            templates: faction.templates.map((mission) => ({
+                ...mission,
+                cipherVariants: mission.cipherVariants.map((variant) => {
+                    const checkpoint = variant.investigationCheckpoint;
+                    if (!checkpoint?.destinationFragment) {
+                        return variant;
+                    }
+
+                    return {
+                        ...variant,
+                        investigationCheckpoint: {
+                            ...checkpoint,
+                            destinationUrl: `${baseUrl}/${checkpoint.destinationFragment}`,
+                            status: variant.id === "D-002" && enableD002Evidence && localArchive
+                                ? "available"
+                                : checkpoint.status,
+                        },
+                    };
+                }),
+            })),
+        })),
+    };
+}
+
+function normalizeArchiveBaseUrl(value) {
+    let url;
+    try {
+        url = new URL(value);
+    } catch {
+        throw new TypeError("The Archive base URL must be an absolute HTTP(S) URL.");
+    }
+
+    const isLocalhost = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocalhost)) {
+        throw new TypeError("The Archive base URL must use HTTPS, except for localhost testing.");
+    }
+    if (url.username || url.password || url.search || url.hash) {
+        throw new TypeError("The Archive base URL cannot include credentials, a query, or a fragment.");
+    }
+
+    return url.href.replace(/\/$/, "");
+}
 
 export const missionRegistry = {
     factions: [

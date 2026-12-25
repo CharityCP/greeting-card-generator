@@ -4,9 +4,19 @@ import {
     MissionInputError,
     renderMissionNarrativeParts,
 } from "./missionEngine.js";
-import { missionRegistry } from "./missionRegistry.js";
+import {
+    configureMissionRegistry,
+    missionRegistry,
+    PRODUCTION_ARCHIVE_BASE_URL,
+} from "./missionRegistry.js";
 
-const mission = missionRegistry.factions
+const localArchiveBaseUrl = import.meta.env.DEV ? __LOCAL_ARCHIVE_BASE_URL__ : "";
+const configuredRegistry = configureMissionRegistry(
+    missionRegistry,
+    localArchiveBaseUrl || PRODUCTION_ARCHIVE_BASE_URL,
+    { enableD002Evidence: Boolean(localArchiveBaseUrl) },
+);
+const mission = configuredRegistry.factions
     .flatMap((faction) => faction.templates)
     .find((template) => template.factionId === "dissent");
 const form = document.querySelector("#madlib-form");
@@ -19,6 +29,7 @@ const cipherAvailability = document.querySelector("#cipher-availability");
 const cipherDetails = document.querySelector("#cipher-details");
 const cipherVariantTitle = document.querySelector("#cipher-variant-title");
 const cipherClassification = document.querySelector("#cipher-classification");
+const cipherVariantNarrative = document.querySelector("#cipher-variant-narrative");
 const cipherMessage = document.querySelector("#cipher-message");
 const investigationDirective = document.querySelector("#investigation-directive");
 const investigationDirectiveText = document.querySelector("#investigation-directive-text");
@@ -35,14 +46,18 @@ const d001 = mission.cipherVariants.find((v) => v.id === "D-001");
 const archivePanel = document.querySelector("#archive-evidence-panel");
 const archiveEvidenceControls = document.querySelector("#archive-evidence-controls");
 const archiveEvidenceInstructions = document.querySelector("#archive-evidence-instructions");
+const archivePendingStatus = document.querySelector("#archive-pending-status");
 const archiveLink = document.querySelector("#archive-destination-link");
 const archiveReference = document.querySelector("#archive-reference");
 const verifyEvidence = document.querySelector("#verify-archive-evidence");
 const evidenceStatus = document.querySelector("#archive-evidence-status");
-const journal = document.querySelector("#d001-journal");
-const discovery = document.querySelector("#sanctuary-discovery");
-const discoveryArtwork = document.querySelector("#sanctuary-artwork");
-archiveLink.href = d001.investigationCheckpoint.destinationUrl;
+const journal = document.querySelector("#investigation-journal");
+const journalInvestigationTitle = document.querySelector("#journal-investigation-title");
+const discovery = document.querySelector("#investigation-discovery");
+const discoveryTitle = document.querySelector("#discovery-title");
+const discoveryReward = document.querySelector("#discovery-reward");
+const discoveryArtwork = document.querySelector("#discovery-artwork");
+const discoveryFollowUp = document.querySelector("#discovery-follow-up");
 const initialStory = "Complete all transmission parameters, then generate your story.";
 
 if (
@@ -57,6 +72,7 @@ if (
     || !(cipherDetails instanceof HTMLDivElement)
     || !(cipherVariantTitle instanceof HTMLHeadingElement)
     || !(cipherClassification instanceof HTMLParagraphElement)
+    || !(cipherVariantNarrative instanceof HTMLParagraphElement)
     || !(cipherMessage instanceof HTMLParagraphElement)
     || !(investigationDirective instanceof HTMLElement)
     || !(investigationDirectiveText instanceof HTMLParagraphElement)
@@ -69,6 +85,13 @@ if (
     || !(cipherValidationButton instanceof HTMLButtonElement)
     || !(nextDestinationButton instanceof HTMLButtonElement)
     || !(cipherValidationStatus instanceof HTMLParagraphElement)
+    || !(journal instanceof HTMLOListElement)
+    || !(journalInvestigationTitle instanceof HTMLParagraphElement)
+    || !(archivePendingStatus instanceof HTMLParagraphElement)
+    || !(discoveryTitle instanceof HTMLHeadingElement)
+    || !(discoveryReward instanceof HTMLParagraphElement)
+    || !(discoveryArtwork instanceof HTMLElement)
+    || !(discoveryFollowUp instanceof HTMLParagraphElement)
 ) {
     throw new Error("Mission terminal elements are missing.");
 }
@@ -99,7 +122,7 @@ let activeCipher = null;
 
 try {
     engine = createMissionEngine(
-        missionRegistry,
+        configuredRegistry,
         createLocalStorageRepository(window.localStorage),
     );
 } catch (error) {
@@ -114,7 +137,10 @@ function renderCipherUnavailable(message, status = "Awaiting transmission") {
     cipherStatus.textContent = status;
     cipherVariantTitle.textContent = "";
     cipherClassification.textContent = "";
+    cipherVariantNarrative.textContent = "";
+    cipherVariantNarrative.hidden = true;
     cipherMessage.textContent = "";
+    cipherMessage.classList.remove("has-glyphs");
     investigationDirective.hidden = true;
     investigationDirectiveText.textContent = "";
     pathwayList.replaceChildren();
@@ -123,12 +149,13 @@ function renderCipherUnavailable(message, status = "Awaiting transmission") {
     futureMissionStatus.textContent = "";
     cipherTranslation.value = "";
     cipherTranslation.disabled = true;
+    cipherTranslation.placeholder = "Generate a Dissent transmission to receive a cipher.";
     cipherValidationButton.disabled = true;
     nextDestinationButton.disabled = true;
     cipherValidationStatus.textContent = "";
 }
 
-renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");
+renderCipherUnavailable("Generate a Dissent transmission to reveal an approved cipher.");
 renderNarrativePlaceholder();
 
 function renderNarrativePlaceholder() {
@@ -174,23 +201,74 @@ function renderCipher(variant, isValidated = false) {
     cipherAvailability.hidden = true;
     cipherDetails.hidden = false;
     cipherVariantTitle.textContent = variant.title;
-    cipherClassification.textContent = `${variant.difficulty} / ${variant.classification}`;
-    cipherMessage.textContent = variant.encodedMessage;
+    cipherClassification.textContent = [
+        variant.difficulty,
+        variant.classification,
+        variant.discoveryLayer ? `Discovery layer ${variant.discoveryLayer}` : "",
+    ].filter(Boolean).join(" / ");
+    cipherVariantNarrative.textContent = variant.missionNarrative ?? "";
+    cipherVariantNarrative.hidden = !variant.missionNarrative;
+    renderEncodedMessage(variant.encodedMessage);
     investigationDirective.hidden = !isValidated;
     if (isValidated) {
         renderInvestigationDirective(variant);
     }
+    cipherTranslation.placeholder = `Enter the translation for ${variant.title}.`;
     cipherTranslation.disabled = false;
     cipherValidationButton.disabled = false;
     nextDestinationButton.disabled = !isValidated || !variant.investigationCheckpoint?.destinationUrl;
+    cipherValidationStatus.textContent = isValidated
+        ? `Translation validated: ${variant.expectedTranslation}.`
+        : "";
+}
+
+function renderEncodedMessage(message) {
+    cipherMessage.replaceChildren();
+    if (typeof message === "string") {
+        cipherMessage.classList.remove("has-glyphs");
+        cipherMessage.textContent = message;
+        cipherMessage.setAttribute(
+            "aria-label",
+            "Encoded Ætherian glyph sequence. Translate it using the Codexus.",
+        );
+        return;
+    }
+
+    cipherMessage.classList.add("has-glyphs");
+    cipherMessage.setAttribute(
+        "aria-label",
+        `Encoded Ætherian glyph sequence: ${message.map((glyph) => glyph.alt).join(" ")} Translate it using the Codexus.`,
+    );
+    for (const glyph of message) {
+        if (glyph.kind === "image") {
+            const image = document.createElement("img");
+            image.className = "cipher-glyph-image";
+            image.src = glyph.src;
+            image.alt = "";
+            image.setAttribute("aria-hidden", "true");
+            cipherMessage.append(image);
+        } else {
+            const symbol = document.createElement("span");
+            symbol.className = "cipher-glyph-symbol";
+            symbol.textContent = glyph.glyph;
+            symbol.setAttribute("aria-hidden", "true");
+            cipherMessage.append(symbol);
+        }
+    }
 }
 
 function renderInvestigationDirective(variant) {
     investigationDirectiveText.textContent = variant.investigationDirective;
     renderList(pathwayList, variant.investigationPathway);
     renderList(evidenceList, variant.evidenceRequirements);
-    checkpointStatus.textContent = `Archive evidence checkpoint: ${variant.investigationCheckpoint.title} — find the matching record in the Archive.`;
-    futureMissionStatus.textContent = `${variant.followUpMission.title}: pending integration.`;
+    const checkpoint = variant.investigationCheckpoint;
+    checkpointStatus.textContent = checkpoint.status === "pending-integration"
+        ? `Archive evidence checkpoint pending integration. Planned destination: ${checkpoint.destinationFragment}. Evidence reference ${checkpoint.evidenceReference} awaits the Archive exhibit.`
+        : `Archive evidence checkpoint: ${checkpoint.title} — find the matching record in the Archive.`;
+    futureMissionStatus.hidden = !variant.followUpMission;
+    futureMissionStatus.textContent = variant.followUpMission
+        ? `${variant.followUpMission.title}: pending integration.`
+        : "";
 }
 
 function renderList(list, entries) {
@@ -206,6 +284,8 @@ function renderTransmission(transmission, cipherVariant) {
     renderNarrative(transmission.answers);
     storyOutput.classList.add("has-transmission");
     transmissionStatus.textContent = "Transmission restored";
+    cipherTranslation.value = "";
+    archiveReference.value = "";
     renderCipher(cipherVariant, transmission.cipherValidated === true);
 
     for (const field of mission.fields) {
@@ -224,17 +304,36 @@ function reportError(prefix, error, statusElement) {
 
 function renderJournal(state) {
     const entries = state?.citizenIntelligenceJournal?.entries ?? [];
-    const discovered = entries.some((entry) => entry?.cipherVariantId === "D-001" && entry.type === "cipher-discovered");
-    const translated = entries.some((entry) => entry?.cipherVariantId === "D-001" && entry.type === "cipher-translation-validated");
-    const verified = translated && (state?.collectedEvidence ?? []).some((entry) => entry?.id === d001.investigationCheckpoint.id);
-    const checkpoints = [
-        { label: "Cipher detected", state: discovered ? "complete" : "pending" },
-        { label: "Cipher translated", state: translated ? "complete" : discovered ? "pending" : "locked" },
-        { label: "Archive evidence verified", state: verified ? "complete" : translated ? "pending" : "locked" },
-        { label: "Sanctuary discovery", state: verified ? "complete" : "locked" },
-        { label: "Pivotal Event Simulator", state: "locked" },
-    ];
+    const history = state?.rotationHistory?.[mission.id]?.history ?? [];
+    const selectedVariantId = activeCipher?.id
+        ?? state?.currentTransmission?.cipherVariantId
+        ?? history[history.length - 1]
+        ?? d001.id;
+    const variant = mission.cipherVariants.find((item) => item.id === selectedVariantId) ?? d001;
+    const checkpoint = variant.investigationCheckpoint;
+    const discovered = entries.some((entry) =>
+        entry?.cipherVariantId === variant.id && entry.type === "cipher-discovered"
+    );
+    const translated = entries.some((entry) =>
+        entry?.cipherVariantId === variant.id && entry.type === "cipher-translation-validated"
+    );
+    const verified = translated && (state?.collectedEvidence ?? []).some((entry) => entry?.id === checkpoint?.id);
+    const checkpoints = variant.journalCheckpoints.map((item) => {
+        let stepState = "locked";
+        if (item.completion === "discovered") {
+            stepState = discovered ? "complete" : "pending";
+        } else if (item.completion === "translated") {
+            stepState = translated ? "complete" : discovered ? "pending" : "locked";
+        } else if (item.completion === "evidence") {
+            stepState = verified ? "complete" : translated ? "pending" : "locked";
+        } else if (item.completion === "reward") {
+            stepState = verified ? "complete" : "locked";
+        }
+        return { label: item.label, state: stepState };
+    });
 
+    journalInvestigationTitle.textContent = variant.title;
+    journal.setAttribute("aria-label", `${variant.title} checkpoints`);
     journal.replaceChildren();
     for (const [index, checkpoint] of checkpoints.entries()) {
         const item = document.createElement("li");
@@ -260,28 +359,63 @@ function renderJournal(state) {
     }
 
     archivePanel.hidden = !translated;
-    archiveEvidenceControls.hidden = verified;
-    archiveEvidenceInstructions.hidden = verified;
+    archiveEvidenceInstructions.hidden = !translated || verified || checkpoint?.status === "pending-integration";
+    archivePendingStatus.hidden = !translated || checkpoint?.status !== "pending-integration";
+    archivePendingStatus.textContent = archivePendingStatus.hidden
+        ? ""
+        : `Planned Archive destination ${checkpoint.destinationFragment} is pending integration. Evidence reference ${checkpoint.evidenceReference} cannot be verified until its exhibit is available.`;
+    archiveEvidenceControls.hidden = !translated
+        || verified
+        || checkpoint?.status !== "available"
+        || !checkpoint.evidenceReference;
+    archiveEvidenceInstructions.textContent = variant.id === "D-001"
+        ? "Visit the Synth Nova Archives and identify the record that supports human and peaceful AI coexistence."
+        : "Review the recovered intelligence records for evidence of an anonymous operative.";
+    if (checkpoint?.destinationUrl && translated) {
+        archiveLink.href = checkpoint.destinationUrl;
+        archiveLink.hidden = false;
+        archiveLink.textContent = `Open ${checkpoint.destination}`;
+    } else {
+        archiveLink.removeAttribute("href");
+        archiveLink.hidden = true;
+    }
     discovery.hidden = !verified;
-    discoveryArtwork.hidden = !verified;
+    discoveryTitle.textContent = verified ? variant.discoveryTitle ?? "Investigation confirmed" : "";
+    discoveryReward.textContent = verified ? variant.discoveryReward ?? "" : "";
+    discoveryArtwork.hidden = !verified || !variant.discoveryArtwork;
+    discoveryFollowUp.hidden = !verified || !variant.followUpMission;
+    discoveryFollowUp.textContent = variant.followUpMission
+        ? `Investigation complete. ${variant.followUpMission.title} integration is pending.`
+        : "";
     archiveReference.disabled = verified;
-    verifyEvidence.disabled = verified;
-    nextDestinationButton.disabled = !translated;
+    verifyEvidence.disabled = archiveEvidenceControls.hidden;
+    nextDestinationButton.disabled = !translated
+        || checkpoint?.status !== "available"
+        || !checkpoint.destinationUrl;
     if (verified) {
         evidenceStatus.textContent = "Evidence verified. Your discovery is saved.";
-        if (!investigationDirective.hidden) checkpointStatus.textContent = "Archive evidence checkpoint: verified.";
+        if (activeCipher?.id === variant.id && !investigationDirective.hidden) {
+            checkpointStatus.textContent = "Archive evidence checkpoint: verified.";
+        }
+    } else {
+        evidenceStatus.textContent = "";
     }
 }
 nextDestinationButton.addEventListener("click", () => {
-    if (!nextDestinationButton.disabled) window.open(d001.investigationCheckpoint.destinationUrl, "_blank", "noopener,noreferrer");
+    const destinationUrl = activeCipher?.investigationCheckpoint?.destinationUrl;
+    if (!nextDestinationButton.disabled && destinationUrl) {
+        window.open(destinationUrl, "_blank", "noopener,noreferrer");
+    }
 });
 verifyEvidence.addEventListener("click", async () => {
-    if (!engine) return;
+    if (!engine || !activeCipher || activeCipher.investigationCheckpoint?.status !== "available") return;
     verifyEvidence.disabled = true;
     try {
-        const result = await engine.recordInvestigationEvidence(mission.id, d001.id, archiveReference.value);
+        const result = await engine.recordInvestigationEvidence(mission.id, activeCipher.id, archiveReference.value);
         if (!result.valid) {
-            evidenceStatus.textContent = result.reason === "incorrect" ? "Evidence not matched. Review the Archive records and try again." : "Decode the cipher before submitting evidence.";
+            evidenceStatus.textContent = result.reason === "incorrect"
+                ? "Evidence not matched. Review the Archive records and try again."
+                : "Decode the cipher before submitting evidence.";
         } else {
             archiveReference.value = "";
             renderJournal(result.state);
@@ -289,7 +423,7 @@ verifyEvidence.addEventListener("click", async () => {
     } catch (error) {
         reportError("Evidence could not be saved", error, evidenceStatus);
     } finally {
-        verifyEvidence.disabled = archiveReference.disabled;
+        verifyEvidence.disabled = archiveEvidenceControls.hidden;
     }
 });
 renderJournal(null);
@@ -325,7 +459,8 @@ form.addEventListener("submit", async (event) => {
         const transmission = await engine.generate(mission.id, answers);
         renderTransmission(transmission, transmission.cipherVariant);
         transmissionStatus.textContent = "Transmission generated and saved";
-        renderJournal((await engine.restore()).state);
+        const restored = await engine.restore();
+        renderJournal(restored.state, transmission.cipherVariant?.id);
     } catch (error) {
         if (error instanceof MissionInputError) {
             transmissionStatus.textContent = error.message;
@@ -350,7 +485,7 @@ form.addEventListener("reset", (event) => {
             renderNarrativePlaceholder();
             storyOutput.classList.remove("has-transmission");
             transmissionStatus.textContent = "Awaiting input";
-            renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");
+            renderCipherUnavailable("Generate a Dissent transmission to reveal an approved cipher.");
             archiveReference.value = "";
             evidenceStatus.textContent = "";
             renderJournal(state);
@@ -382,8 +517,9 @@ cipherValidationButton.addEventListener("click", async () => {
             return;
         }
 
-        renderCipher(activeCipher, true);
-        cipherValidationStatus.textContent = "Translation validated: Unity. Visit the Archive and return with the matching record reference.";
+        const validatedCipher = activeCipher;
+        renderCipher(validatedCipher, true);
+        cipherValidationStatus.textContent = `Translation validated: ${validatedCipher.expectedTranslation}.`;
         renderJournal(result.state);
     } catch (error) {
         reportError("Cipher validation could not run", error, cipherValidationStatus);

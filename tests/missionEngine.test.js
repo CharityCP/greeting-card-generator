@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { missionRegistry } from "../scripts/missionRegistry.js";
+import {
+    configureMissionRegistry,
+    missionRegistry,
+    PRODUCTION_ARCHIVE_BASE_URL,
+} from "../scripts/missionRegistry.js";
 import {
     MISSION_STATE_KEY,
     createInitialMissionState,
@@ -55,6 +59,21 @@ function dissentAnswers() {
     );
 }
 
+function dissentMission() {
+    return missionRegistry.factions
+        .flatMap((faction) => faction.templates)
+        .find((template) => template.factionId === "dissent");
+}
+
+async function generateVariant(engine, mission, variantId, answers = dissentAnswers()) {
+    let transmission = await engine.generate(mission.id, answers);
+    if (transmission.cipherVariantId !== variantId) {
+        transmission = await engine.generate(mission.id, answers);
+    }
+    expect(transmission.cipherVariantId).toBe(variantId);
+    return transmission;
+}
+
 describe("mission templates and cipher rotation", () => {
     test("renders the complete Dissent template with every original field", async () => {
         const storage = new MemoryStorage();
@@ -63,9 +82,7 @@ describe("mission templates and cipher rotation", () => {
             createLocalStorageRepository(storage),
             () => "TEST_FIXTURE_TIMESTAMP",
         );
-        const mission = missionRegistry.factions
-            .flatMap((faction) => faction.templates)
-            .find((template) => template.factionId === "dissent");
+        const mission = dissentMission();
         const answers = dissentAnswers();
         const transmission = await engine.generate(mission.id, answers);
 
@@ -82,11 +99,11 @@ describe("mission templates and cipher rotation", () => {
                 .map((match) => answers[match[1]]),
         );
         expect(transmission.narrative.split("\n\n")).toHaveLength(5);
-        expect(transmission.cipherVariantId).toBe("D-001");
+        expect(["D-001", "D-002"]).toContain(transmission.cipherVariantId);
         expect(storage.writes).toBe(1);
     });
 
-    test("registry activates only the approved D-001 production cipher", () => {
+    test("registry activates only the approved D-001 and D-002 production ciphers", () => {
         expect(missionRegistry.factions.map((faction) => faction.id)).toEqual([
             "unity",
             "dissent",
@@ -96,7 +113,7 @@ describe("mission templates and cipher rotation", () => {
         const productionMissions = missionRegistry.factions.flatMap((faction) => faction.templates);
         expect(productionMissions).toHaveLength(1);
         expect(productionMissions[0].cipherContentStatus).toBe("approved");
-        expect(productionMissions[0].cipherVariants).toHaveLength(1);
+        expect(productionMissions[0].cipherVariants).toHaveLength(2);
         expect(productionMissions[0].cipherVariants[0]).toMatchObject({
             id: "D-001",
             missionId: productionMissions[0].id,
@@ -109,6 +126,96 @@ describe("mission templates and cipher rotation", () => {
             .toBe("available");
         expect(productionMissions[0].cipherVariants[0].followUpMission.status)
             .toBe("pending-integration");
+        const d002 = productionMissions[0].cipherVariants[1];
+        expect(d002).toMatchObject({
+            id: "D-002",
+            missionId: productionMissions[0].id,
+            investigationId: "D-002",
+            title: "D-002: The Unknown Signal",
+            discoveryLayer: 1,
+            expectedTranslation: "Truth",
+            source: {
+                name: "Ætherian Codexus",
+                vocabulary: "Vel",
+                glyphAssetUrl: "https://aetherian-codexus.netlify.app/images/aetherian-glyphs/V.svg",
+            },
+            investigationCheckpoint: {
+                id: "d002-archive-evidence",
+                destinationFragment: "#d002-investigation",
+                evidenceReference: "D002-B",
+                status: "pending-integration",
+            },
+        });
+        expect(d002.encodedMessage).toEqual([
+            {
+                kind: "image",
+                src: "./images/aetherian-glyphs/V.svg",
+                alt: "A wide downward chevron containing a smaller downward chevron.",
+            },
+            { kind: "text", glyph: "∇", alt: "An open, downward-pointing triangle." },
+            { kind: "text", glyph: "✶", alt: "A six-pointed star." },
+        ]);
+        expect(d002.investigationCheckpoint.destinationUrl).toBeUndefined();
+        expect(d002.missionNarrative).toBe(
+            "An unidentified signal has been intercepted. Someone operating within the system appears to be interfering with its activities. The source and intentions remain unknown.",
+        );
+        expect(d002.discoveryReward).toBe(
+            "Someone within the system is interfering with its operations. Their identity, motives and allegiance remain unconfirmed. Further intelligence required.",
+        );
+        expect(productionMissions[0].cipherVariants.map((variant) => variant.id)).not.toContain("D-003");
+    });
+
+    test("configures shared Archive anchors locally while keeping D-002 pending in production", () => {
+        const productionRegistry = configureMissionRegistry(missionRegistry);
+        const localRegistry = configureMissionRegistry(
+            missionRegistry,
+            "http://localhost:5174",
+            { enableD002Evidence: true },
+        );
+        const findVariants = (registry) => registry.factions
+            .flatMap((faction) => faction.templates)
+            .find((template) => template.factionId === "dissent")
+            .cipherVariants;
+        const productionVariants = findVariants(productionRegistry);
+        const localVariants = findVariants(localRegistry);
+
+        expect(PRODUCTION_ARCHIVE_BASE_URL).toBe("https://synth-nova-archive.netlify.app");
+        expect(productionVariants[0].investigationCheckpoint).toMatchObject({
+            destinationUrl: "https://synth-nova-archive.netlify.app/#d001-investigation",
+            status: "available",
+        });
+        expect(productionVariants[1].investigationCheckpoint).toMatchObject({
+            destinationUrl: "https://synth-nova-archive.netlify.app/#d002-investigation",
+            status: "pending-integration",
+        });
+        expect(localVariants.map((variant) => variant.investigationCheckpoint.destinationUrl)).toEqual([
+            "http://localhost:5174/#d001-investigation",
+            "http://localhost:5174/#d002-investigation",
+        ]);
+        expect(localVariants[1].investigationCheckpoint.status).toBe("available");
+        expect(configureMissionRegistry(
+            missionRegistry,
+            "https://synth-nova-archive.netlify.app",
+            { enableD002Evidence: true },
+        ).factions[1].templates[0].cipherVariants[1].investigationCheckpoint.status)
+            .toBe("pending-integration");
+    });
+
+    test("rejects executable asset URLs in structured cipher glyphs", () => {
+        const mission = dissentMission();
+        const invalidMission = {
+            ...mission,
+            cipherVariants: mission.cipherVariants.map((variant) => variant.id === "D-002"
+                ? {
+                    ...variant,
+                    encodedMessage: variant.encodedMessage.map((glyph) => glyph.kind === "image"
+                        ? { ...glyph, src: "javascript:alert(1)" }
+                        : glyph),
+                }
+                : variant),
+        };
+
+        expect(() => validateMissionTemplate(invalidMission)).toThrow(MissionConfigurationError);
     });
 
     test("initial state reserves journal, evidence, checkpoint, and progression collections", () => {
@@ -149,11 +256,9 @@ describe("mission templates and cipher rotation", () => {
         })).toThrow(MissionConfigurationError);
     });
 
-    test("reuses the sole active production cipher without failing or inventing variants", async () => {
+    test("rotates between the two approved production ciphers without cycle repeats", async () => {
         const storage = new MemoryStorage();
-        const mission = missionRegistry.factions
-            .flatMap((faction) => faction.templates)
-            .find((template) => template.factionId === "dissent");
+        const mission = dissentMission();
         const engine = createMissionEngine(
             missionRegistry,
             createLocalStorageRepository(storage),
@@ -165,10 +270,14 @@ describe("mission templates and cipher rotation", () => {
             selections.push(transmission.cipherVariantId);
         }
 
-        expect(selections).toEqual(["D-001", "D-001", "D-001", "D-001"]);
+        expect(new Set(selections.slice(0, 2))).toEqual(new Set(["D-001", "D-002"]));
+        expect(new Set(selections.slice(2, 4))).toEqual(new Set(["D-001", "D-002"]));
+        for (let index = 1; index < selections.length; index += 1) {
+            expect(selections[index]).not.toBe(selections[index - 1]);
+        }
         const state = JSON.parse(storage.getItem(MISSION_STATE_KEY));
-        expect(state.rotationHistory[mission.id].cycle).toBe(3);
-        expect(new Set(mission.cipherVariants.map((variant) => variant.id))).toEqual(new Set(["D-001"]));
+        expect(state.rotationHistory[mission.id].cycle).toBe(1);
+        expect(new Set(mission.cipherVariants.map((variant) => variant.id))).toEqual(new Set(["D-001", "D-002"]));
     });
 
     test("citizen input influences selection among eligible fixture variants", async () => {
@@ -313,16 +422,14 @@ describe("mission templates and cipher rotation", () => {
 
     test("persists D-001 discovery, validated translation, archive checkpoint, and pending simulator", async () => {
         const storage = new MemoryStorage();
-        const mission = missionRegistry.factions
-            .flatMap((faction) => faction.templates)
-            .find((template) => template.factionId === "dissent");
+        const mission = dissentMission();
         const repository = createLocalStorageRepository(storage);
         const engine = createMissionEngine(
             missionRegistry,
             repository,
             () => "TEST_FIXTURE_TIMESTAMP",
         );
-        const transmission = await engine.generate(mission.id, dissentAnswers());
+        const transmission = await generateVariant(engine, mission, "D-001");
         const discovered = await repository.readState();
         const writesBeforeInvalid = storage.writes;
         const invalidResult = await engine.validateAndRecordTranslation(
@@ -371,7 +478,7 @@ test("D-001 evidence requires translation and survives reset without unlocking t
     const repository = createLocalStorageRepository(storage);
     const engine = createMissionEngine(missionRegistry, repository);
     const mission = missionRegistry.factions.flatMap(f => f.templates)[0];
-    await engine.generate(mission.id, dissentAnswers());
+    await generateVariant(engine, mission, "D-001");
     expect((await engine.recordInvestigationEvidence(mission.id, "D-001", "D001-B")).valid).toBe(false);
     await engine.validateAndRecordTranslation(mission.id, "D-001", "Unity");
     expect((await engine.recordInvestigationEvidence(mission.id, "D-001", "D001-A")).valid).toBe(false);
@@ -381,7 +488,112 @@ test("D-001 evidence requires translation and survives reset without unlocking t
     expect(restored.state.collectedEvidence).toHaveLength(1);
     expect(restored.state.investigationCheckpoints[0].status).toBe("verified");
     expect(restored.state.missionProgression.completedMissionIds).toEqual([]);
-    await engine.generate(mission.id, dissentAnswers());
+    await generateVariant(engine, mission, "D-001");
     await engine.validateAndRecordTranslation(mission.id, "D-001", "Unity");
     expect((await engine.restore()).state.investigationCheckpoints[0].status).toBe("verified");
+});
+
+test("D-002 translation and Archive checkpoint remain independent and persist", async () => {
+    const storage = new MemoryStorage();
+    const repository = createLocalStorageRepository(storage);
+    const localRegistry = configureMissionRegistry(
+        missionRegistry,
+        "http://localhost:5174",
+        { enableD002Evidence: true },
+    );
+    const engine = createMissionEngine(localRegistry, repository);
+    const mission = localRegistry.factions.flatMap((faction) => faction.templates)
+        .find((template) => template.factionId === "dissent");
+
+    await generateVariant(engine, mission, "D-001");
+    const d001Translation = await engine.validateAndRecordTranslation(mission.id, "D-001", "Unity");
+    expect(d001Translation.valid).toBe(true);
+
+    await generateVariant(engine, mission, "D-002");
+    const writesBeforeInvalid = storage.writes;
+    const invalidTranslation = await engine.validateAndRecordTranslation(
+        mission.id,
+        "D-002",
+        "TEST_FIXTURE_WRONG_TRANSLATION",
+    );
+    expect(invalidTranslation.valid).toBe(false);
+    expect(storage.writes).toBe(writesBeforeInvalid);
+    expect(await engine.recordInvestigationEvidence(
+        mission.id,
+        "D-002",
+        "D002-B",
+    )).toMatchObject({ valid: false, reason: "locked" });
+
+    const d002Translation = await engine.validateAndRecordTranslation(
+        mission.id,
+        "D-002",
+        "  tRuTh  ",
+    );
+    expect(d002Translation.valid).toBe(true);
+    expect(d002Translation.state.citizenIntelligenceJournal.entries).toContainEqual(expect.objectContaining({
+        type: "cipher-translation-validated",
+        cipherVariantId: "D-002",
+        translation: "Truth",
+    }));
+    expect(d002Translation.state.investigationCheckpoints).toContainEqual(expect.objectContaining({
+        id: "d001-archive-evidence",
+        status: "available",
+    }));
+    expect(d002Translation.state.investigationCheckpoints).toContainEqual(expect.objectContaining({
+        id: "d002-archive-evidence",
+        destinationUrl: "http://localhost:5174/#d002-investigation",
+        status: "available",
+        destinationFragment: "#d002-investigation",
+    }));
+
+    expect((await engine.recordInvestigationEvidence(
+        mission.id,
+        "D-001",
+        "D002-B",
+    )).valid).toBe(false);
+    expect((await engine.recordInvestigationEvidence(
+        mission.id,
+        "D-002",
+        "D001-B",
+    )).valid).toBe(false);
+    expect((await engine.recordInvestigationEvidence(
+        mission.id,
+        "D-002",
+        "D002-A",
+    )).valid).toBe(false);
+
+    const verifiedD002 = await engine.recordInvestigationEvidence(
+        mission.id,
+        "D-002",
+        " d002-b ",
+    );
+    expect(verifiedD002.valid).toBe(true);
+    expect(verifiedD002.state.collectedEvidence).toContainEqual(expect.objectContaining({
+        id: "d002-archive-evidence",
+        reference: "D002-B",
+        cipherVariantId: "D-002",
+    }));
+
+    await engine.resetCurrentTransmission();
+    const restored = await createMissionEngine(
+        localRegistry,
+        createLocalStorageRepository(storage),
+    ).restore();
+    expect(restored.transmission).toBeNull();
+    expect(restored.state.citizenIntelligenceJournal.entries).toContainEqual(expect.objectContaining({
+        type: "cipher-translation-validated",
+        cipherVariantId: "D-001",
+    }));
+    expect(restored.state.citizenIntelligenceJournal.entries).toContainEqual(expect.objectContaining({
+        type: "cipher-translation-validated",
+        cipherVariantId: "D-002",
+    }));
+    expect(restored.state.investigationCheckpoints).toContainEqual(expect.objectContaining({
+        id: "d002-archive-evidence",
+        status: "verified",
+    }));
+    expect(restored.state.collectedEvidence).toContainEqual(expect.objectContaining({
+        id: "d002-archive-evidence",
+        reference: "D002-B",
+    }));
 });

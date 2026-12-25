@@ -110,11 +110,12 @@
                         </div>
                         <p id="cipher-status" class="transmission-status" role="status" aria-live="polite">Awaiting transmission</p>
                     </header>
-                    <p id="cipher-availability" class="cipher-availability">Generate a Dissent transmission to reveal D-001.</p>
+                    <p id="cipher-availability" class="cipher-availability">Generate a Dissent transmission to reveal an approved cipher.</p>
 
                     <div id="cipher-details" hidden>
                         <h4 id="cipher-variant-title"></h4>
                         <p id="cipher-classification" class="cipher-classification"></p>
+                        <p id="cipher-variant-narrative" class="cipher-variant-narrative" hidden></p>
                         <h4>Encoded message</h4>
                         <p id="cipher-message" class="cipher-message" role="img" aria-label="Encoded Ætherian glyph sequence. Translate it using the Codexus."></p>
                         <section id="investigation-directive" class="investigation-directive" aria-labelledby="investigation-directive-title" hidden>
@@ -137,7 +138,7 @@
 
                     <label class="field cipher-translation-field" for="cipher-translation">
                         <span>Citizen translation</span>
-                        <textarea id="cipher-translation" rows="3" disabled placeholder="Generate a Dissent transmission to receive D-001."></textarea>
+                        <textarea id="cipher-translation" rows="3" disabled placeholder="Generate a Dissent transmission to receive a cipher."></textarea>
                     </label>
                     <p class="cipher-security-note">Local cipher checks are informational only and do not authorize mission access.</p>
                     <div class="cipher-actions">
@@ -152,12 +153,14 @@
                     <header class="cipher-heading">
                         <div>
                             <p class="eyebrow">CITIZEN RECORD / MISSION PROGRESS</p>
+                            <p id="journal-investigation-title" class="journal-investigation-title"></p>
                             <h3 id="journal-title">Citizen Intelligence Journal</h3>
                         </div>
                     </header>
-                    <ol id="d001-journal" class="progress-tracker" aria-label="Mission checkpoints"></ol>
+                    <ol id="investigation-journal" class="progress-tracker" aria-label="Mission checkpoints"></ol>
                     <div id="archive-evidence-panel" hidden>
-                        <p id="archive-evidence-instructions">Visit the Synth Nova Archive and identify the record that supports human and peaceful AI coexistence.</p>
+                        <p id="archive-evidence-instructions"></p>
+                        <p id="archive-pending-status" class="integration-status" hidden></p>
                         <a id="archive-destination-link" class="button button-secondary" target="_blank" rel="noopener noreferrer">Open Synth Nova Archive</a>
                         <div id="archive-evidence-controls">
                             <label class="field" for="archive-reference"><span>Archive record reference</span><input id="archive-reference" type="text" autocomplete="off"></label>
@@ -165,11 +168,11 @@
                         </div>
                         <p id="archive-evidence-status" role="status" aria-live="polite"></p>
                     </div>
-                    <section id="sanctuary-discovery" class="discovery-panel" hidden aria-labelledby="sanctuary-title">
-                        <h4 id="sanctuary-title">Hidden Sanctuary discovered</h4>
-                        <p>A hidden sanctuary exists where humans and peaceful AI coexist despite the conflict dividing them.</p>
-                        <figure id="sanctuary-artwork" class="discovery-artwork" aria-label="Original Hidden Sanctuary discovery artwork" hidden></figure>
-                        <p>Investigation complete. Simulator mission integration is pending.</p>
+                    <section id="investigation-discovery" class="discovery-panel" hidden aria-labelledby="discovery-title">
+                        <h4 id="discovery-title"></h4>
+                        <p id="discovery-reward"></p>
+                        <figure id="discovery-artwork" class="discovery-artwork" hidden></figure>
+                        <p id="discovery-follow-up" hidden></p>
                     </section>
                 </section>
             </section>
