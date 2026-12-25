@@ -28,19 +28,31 @@ path `/greeting-card-generator/` for GitHub Pages.
 ## Mission and cipher engine
 
 Mission templates are registered by faction in `scripts/missionRegistry.js`.
-An authored mission must supply exactly three unique cipher variants with
-mission IDs, encoded messages, expected translations, investigation pathways,
-and evidence requirements. Dissent's cipher content is intentionally marked
-awaiting authorship; Unity, Domination, and Elite have no mission templates yet.
-No test cipher fixtures are included in production content.
+Dissent now activates only the approved D-001: Hidden Sanctuary cipher. It is
+classified as beginner location intelligence and uses the exact `⋊⊕⊣` glyph
+sequence displayed for Rin in the [Ætherian Codexus](https://aetherian-codexus.netlify.app/).
+The Codexus remains available in a separate tab while solving. The solution is
+not shown in the interface until local validation succeeds.
 
-The engine stores the current transmission, bounded recent cipher history,
-cycle progress, and empty journal/evidence/checkpoint/progression collections
-in localStorage. Form reset clears only the current transmission. The async
-repository boundary is intended to permit a future shared persistence adapter.
-Browser storage and translation checks are client-side and are not secure
-mission authorization; Supabase, authentication, and authorization are not
-implemented.
+The engine supports up to three unique cipher variants per mission. With only
+D-001 approved, it reuses that variant without failing; distinct no-repeat
+rotation applies when more variants are authored. No other production cipher
+content has been enabled. Unity, Domination, and Elite still have no mission
+templates.
+
+Successful generation records cipher discovery. A correct, case-insensitive
+translation records validation in the local journal and creates an archive
+evidence checkpoint plus an associated future simulator-mission placeholder.
+The Synth Nova Archives destination and simulator remain marked **pending
+integration**; no destination URL, evidence collection, mission unlock, or
+authorization is fabricated. The integration uses localStorage and is not
+secure mission authorization. The async repository boundary is intended to
+permit a future shared persistence adapter.
+
+The engine stores the current transmission, bounded cipher history, journal
+events, checkpoint status, and mission progression in localStorage. Form reset
+clears only the current transmission. Supabase, authentication, and
+authorization are not implemented.
 
 Run the automated engine tests with:
 

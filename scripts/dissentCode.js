@@ -12,11 +12,19 @@ const transmissionStatus = document.querySelector("#transmission-status");
 const cipherStatus = document.querySelector("#cipher-status");
 const cipherAvailability = document.querySelector("#cipher-availability");
 const cipherDetails = document.querySelector("#cipher-details");
+const cipherVariantTitle = document.querySelector("#cipher-variant-title");
+const cipherClassification = document.querySelector("#cipher-classification");
 const cipherMessage = document.querySelector("#cipher-message");
+const investigationDirective = document.querySelector("#investigation-directive");
+const investigationDirectiveText = document.querySelector("#investigation-directive-text");
 const pathwayList = document.querySelector("#investigation-pathway");
 const evidenceList = document.querySelector("#evidence-requirements");
+const checkpointStatus = document.querySelector("#checkpoint-status");
+const futureMissionStatus = document.querySelector("#future-mission-status");
 const cipherTranslation = document.querySelector("#cipher-translation");
+const codexusLink = document.querySelector("#open-codexus");
 const cipherValidationButton = document.querySelector("#validate-cipher");
+const nextDestinationButton = document.querySelector("#next-destination");
 const cipherValidationStatus = document.querySelector("#cipher-validation-status");
 const initialStory = "Complete all transmission parameters, then generate your story.";
 
@@ -30,11 +38,19 @@ if (
     || !(cipherStatus instanceof HTMLParagraphElement)
     || !(cipherAvailability instanceof HTMLParagraphElement)
     || !(cipherDetails instanceof HTMLDivElement)
+    || !(cipherVariantTitle instanceof HTMLHeadingElement)
+    || !(cipherClassification instanceof HTMLParagraphElement)
     || !(cipherMessage instanceof HTMLParagraphElement)
+    || !(investigationDirective instanceof HTMLElement)
+    || !(investigationDirectiveText instanceof HTMLParagraphElement)
     || !(pathwayList instanceof HTMLOListElement)
     || !(evidenceList instanceof HTMLUListElement)
+    || !(checkpointStatus instanceof HTMLParagraphElement)
+    || !(futureMissionStatus instanceof HTMLParagraphElement)
     || !(cipherTranslation instanceof HTMLTextAreaElement)
+    || !(codexusLink instanceof HTMLAnchorElement)
     || !(cipherValidationButton instanceof HTMLButtonElement)
+    || !(nextDestinationButton instanceof HTMLButtonElement)
     || !(cipherValidationStatus instanceof HTMLParagraphElement)
 ) {
     throw new Error("Mission terminal elements are missing.");
@@ -73,39 +89,56 @@ try {
     reportError("Mission storage could not be initialized", error, transmissionStatus);
 }
 
-function renderCipherUnavailable(message) {
+function renderCipherUnavailable(message, status = "Awaiting transmission") {
     activeCipher = null;
     cipherDetails.hidden = true;
     cipherAvailability.hidden = false;
     cipherAvailability.textContent = message;
+    cipherStatus.textContent = status;
+    cipherVariantTitle.textContent = "";
+    cipherClassification.textContent = "";
     cipherMessage.textContent = "";
+    investigationDirective.hidden = true;
+    investigationDirectiveText.textContent = "";
     pathwayList.replaceChildren();
     evidenceList.replaceChildren();
+    checkpointStatus.textContent = "";
+    futureMissionStatus.textContent = "";
     cipherTranslation.value = "";
     cipherTranslation.disabled = true;
     cipherValidationButton.disabled = true;
     cipherValidationStatus.textContent = "";
-    cipherStatus.textContent = "Authorship pending";
 }
 
-renderCipherUnavailable("No approved cipher variants are available for this mission yet.");
+renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");
 
-function renderCipher(variant) {
+function renderCipher(variant, isValidated = false) {
     if (!variant) {
-        renderCipherUnavailable("Approved cipher variants are not yet available for this mission.");
+        renderCipherUnavailable("No cipher is associated with this saved transmission.");
         return;
     }
 
     activeCipher = variant;
-    cipherStatus.textContent = "Cipher assigned";
+    cipherStatus.textContent = isValidated ? "Translation validated" : "Cipher revealed";
     cipherAvailability.hidden = true;
     cipherDetails.hidden = false;
+    cipherVariantTitle.textContent = variant.title;
+    cipherClassification.textContent = `${variant.difficulty} / ${variant.classification}`;
     cipherMessage.textContent = variant.encodedMessage;
-    renderList(pathwayList, variant.investigationPathway);
-    renderList(evidenceList, variant.evidenceRequirements);
+    investigationDirective.hidden = !isValidated;
+    if (isValidated) {
+        renderInvestigationDirective(variant);
+    }
     cipherTranslation.disabled = false;
     cipherValidationButton.disabled = false;
-    cipherValidationStatus.textContent = "";
+}
+
+function renderInvestigationDirective(variant) {
+    investigationDirectiveText.textContent = variant.investigationDirective;
+    renderList(pathwayList, variant.investigationPathway);
+    renderList(evidenceList, variant.evidenceRequirements);
+    checkpointStatus.textContent = `Archive evidence checkpoint: ${variant.investigationCheckpoint.title} — pending integration.`;
+    futureMissionStatus.textContent = `${variant.followUpMission.title}: pending integration.`;
 }
 
 function renderList(list, entries) {
@@ -121,7 +154,7 @@ function renderTransmission(transmission, cipherVariant) {
     storyOutput.textContent = transmission.narrative;
     storyOutput.classList.add("has-transmission");
     transmissionStatus.textContent = "Transmission restored";
-    renderCipher(cipherVariant);
+    renderCipher(cipherVariant, transmission.cipherValidated === true);
 
     for (const field of mission.fields) {
         const input = form.elements.namedItem(field.name);
@@ -191,24 +224,41 @@ form.addEventListener("reset", (event) => {
             storyOutput.textContent = initialStory;
             storyOutput.classList.remove("has-transmission");
             transmissionStatus.textContent = "Awaiting input";
-            renderCipherUnavailable("Approved cipher variants are not yet available for this mission.");
+            renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");
         })
         .catch((error) => {
             reportError("Transmission could not be reset", error, transmissionStatus);
         });
 });
 
-cipherValidationButton.addEventListener("click", () => {
+cipherValidationButton.addEventListener("click", async () => {
     if (!engine || !activeCipher) {
         return;
     }
+    if (!cipherTranslation.value.trim()) {
+        cipherValidationStatus.textContent = "Enter a translation before validating the cipher.";
+        return;
+    }
+
+    cipherValidationButton.disabled = true;
+    cipherValidationStatus.textContent = "Checking translation locally...";
     try {
-        const matches = engine.validateTranslation(mission.id, activeCipher.id, cipherTranslation.value);
-        cipherValidationStatus.textContent = matches
-            ? "Local translation match. This does not authorize mission access."
-            : "No local match. Check the translation and try again.";
+        const result = await engine.validateAndRecordTranslation(
+            mission.id,
+            activeCipher.id,
+            cipherTranslation.value,
+        );
+        if (!result.valid) {
+            cipherValidationStatus.textContent = "Translation not matched. Study the Codexus and try again.";
+            return;
+        }
+
+        renderCipher(activeCipher, true);
+        cipherValidationStatus.textContent = "Translation validated: Unity. Investigation progress is saved locally; the archive destination is pending integration.";
     } catch (error) {
         reportError("Cipher validation could not run", error, cipherValidationStatus);
+    } finally {
+        cipherValidationButton.disabled = !activeCipher;
     }
 });
 

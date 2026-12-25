@@ -328,6 +328,9 @@ textarea:focus-visible,
 }
 
 .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 44px;
     padding: 9px 17px;
     border: 1px solid transparent;
@@ -337,6 +340,7 @@ textarea:focus-visible,
     font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.035em;
+    text-decoration: none;
     transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
@@ -450,8 +454,46 @@ textarea:focus-visible,
     border-radius: 4px;
     background: rgba(3, 20, 29, 0.68);
     color: var(--cyan);
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
+    font-size: clamp(2.2rem, 7vw, 3.4rem);
+    letter-spacing: 0.16em;
+    line-height: 1.25;
+    text-align: center;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+}
+
+.cipher-classification {
+    margin: -6px 0 14px;
+    color: var(--muted);
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.investigation-directive {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid rgba(242, 196, 109, 0.45);
+    border-radius: 4px;
+    background: rgba(3, 20, 29, 0.5);
+}
+
+.investigation-directive > h4 {
+    margin: 0 0 8px;
+    color: var(--gold);
+    font-family: "Orbitron", sans-serif;
+    font-size: 0.86rem;
+}
+
+.investigation-directive > p {
+    color: #e1edf0;
+}
+
+.integration-status {
+    margin: 12px 0 0;
+    color: var(--gold);
+    font-size: 0.84rem;
 }
 
 .cipher-reference-grid {

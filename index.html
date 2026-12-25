@@ -103,30 +103,38 @@
                             </div>
                             <p id="cipher-status" class="transmission-status" role="status" aria-live="polite">Awaiting transmission</p>
                         </header>
-                        <p id="cipher-availability" class="cipher-availability">Approved cipher content is not yet available for this mission.</p>
+                        <p id="cipher-availability" class="cipher-availability">Generate a Dissent transmission to reveal D-001.</p>
 
                         <div id="cipher-details" hidden>
+                            <h4 id="cipher-variant-title"></h4>
+                            <p id="cipher-classification" class="cipher-classification"></p>
                             <h4>Encoded message</h4>
-                            <p id="cipher-message" class="cipher-message"></p>
-                            <div class="cipher-reference-grid">
-                                <section aria-labelledby="pathway-title">
-                                    <h4 id="pathway-title">Investigation pathway</h4>
-                                    <ol id="investigation-pathway"></ol>
-                                </section>
-                                <section aria-labelledby="evidence-title">
-                                    <h4 id="evidence-title">Evidence requirements</h4>
-                                    <ul id="evidence-requirements"></ul>
-                                </section>
-                            </div>
+                            <p id="cipher-message" class="cipher-message" role="img" aria-label="Encoded Ætherian glyph sequence. Translate it using the Codexus."></p>
+                            <section id="investigation-directive" class="investigation-directive" aria-labelledby="investigation-directive-title" hidden>
+                                <h4 id="investigation-directive-title">Investigation directive</h4>
+                                <p id="investigation-directive-text"></p>
+                                <div class="cipher-reference-grid">
+                                    <section aria-labelledby="pathway-title">
+                                        <h4 id="pathway-title">Investigation pathway</h4>
+                                        <ol id="investigation-pathway"></ol>
+                                    </section>
+                                    <section aria-labelledby="evidence-title">
+                                        <h4 id="evidence-title">Evidence requirements</h4>
+                                        <ul id="evidence-requirements"></ul>
+                                    </section>
+                                </div>
+                                <p id="checkpoint-status" class="integration-status"></p>
+                                <p id="future-mission-status" class="integration-status"></p>
+                            </section>
                         </div>
 
                         <label class="field cipher-translation-field" for="cipher-translation">
                             <span>Citizen translation</span>
-                            <textarea id="cipher-translation" rows="3" disabled placeholder="Translation entry will be available when authored cipher content is approved."></textarea>
+                            <textarea id="cipher-translation" rows="3" disabled placeholder="Generate a Dissent transmission to receive D-001."></textarea>
                         </label>
                         <p class="cipher-security-note">Local cipher checks are informational only and do not authorize mission access.</p>
                         <div class="cipher-actions">
-                            <button class="button button-secondary" id="open-codexus" type="button" disabled>Access Ætherian Codexus</button>
+                            <a class="button button-secondary" id="open-codexus" href="https://aetherian-codexus.netlify.app/" target="_blank" rel="noopener noreferrer">Access Ætherian Codexus</a>
                             <button class="button button-secondary" id="validate-cipher" type="button" disabled>Validate Cipher</button>
                             <button class="button button-secondary" id="next-destination" type="button" disabled>Next Investigation Destination</button>
                         </div>

@@ -1,5 +1,7 @@
+const DISSENT_MISSION_ID = "dissent-wasteland-madlib";
+
 const dissentMission = {
-    id: "dissent-wasteland-madlib",
+    id: DISSENT_MISSION_ID,
     missionId: "dissent-wasteland-madlib",
     factionId: "dissent",
     title: "Dissent Mad Lib",
@@ -54,8 +56,40 @@ const dissentMission = {
         + `The survivors looked toward the ruined sky as the hero declared, `
         + `"Even after the end of the world, there is still hope." `
         + `And for the first time in generations, humanity believed that the future could be {{adjective3}}.`,
-    cipherContentStatus: "awaiting-authorship",
-    cipherVariants: [],
+    cipherContentStatus: "approved",
+    cipherVariants: [
+        {
+            id: "D-001",
+            missionId: DISSENT_MISSION_ID,
+            title: "D-001: Hidden Sanctuary",
+            difficulty: "beginner",
+            classification: "location-intelligence",
+            encodedMessage: "⋊⊕⊣",
+            expectedTranslation: "Unity",
+            source: {
+                name: "Ætherian Codexus",
+                url: "https://aetherian-codexus.netlify.app/",
+                vocabulary: "Rin",
+            },
+            investigationDirective: "Locate evidence of human and AI coexistence within the Synth Nova Archives.",
+            investigationPathway: ["Synth Nova Archives"],
+            evidenceRequirements: [
+                "Evidence that humans and peaceful AI coexist.",
+            ],
+            investigationCheckpoint: {
+                id: "d001-archive-evidence",
+                title: "Synth Nova Archives evidence",
+                destination: "Synth Nova Archives",
+                status: "pending-integration",
+            },
+            followUpMission: {
+                id: "d001-simulator-pending-integration",
+                title: "Future simulator mission",
+                type: "simulator",
+                status: "pending-integration",
+            },
+        },
+    ],
 };
 
 export const missionRegistry = {

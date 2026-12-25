@@ -30,6 +30,7 @@ export function createInitialMissionState() {
         missionProgression: {
             activeMissionId: null,
             completedMissionIds: [],
+            pendingMissions: [],
         },
     };
 }
@@ -102,12 +103,33 @@ export function createMissionEngine(registry, repository, now = () => new Date()
                 narrative,
                 cipherVariantId: cipherVariant?.id ?? null,
                 generatedAt: now(),
+                cipherValidated: false,
             };
+            const discoveryEventId = cipherVariant
+                ? `cipher-discovery:${mission.id}:${cipherVariant.id}:${currentTransmission.generatedAt}:${state.citizenIntelligenceJournal.entries.length}`
+                : null;
+            const journalEntries = cipherVariant
+                ? appendUniqueById(state.citizenIntelligenceJournal.entries, {
+                    id: discoveryEventId,
+                    type: "cipher-discovered",
+                    missionId: mission.id,
+                    cipherVariantId: cipherVariant.id,
+                    discoveredAt: currentTransmission.generatedAt,
+                })
+                : state.citizenIntelligenceJournal.entries;
 
             await repository.writeState({
                 ...state,
                 rotationHistory,
                 currentTransmission,
+                citizenIntelligenceJournal: {
+                    ...state.citizenIntelligenceJournal,
+                    entries: journalEntries,
+                },
+                missionProgression: {
+                    ...state.missionProgression,
+                    activeMissionId: mission.id,
+                },
             });
 
             return { ...currentTransmission, cipherVariant };
@@ -149,10 +171,80 @@ export function createMissionEngine(registry, repository, now = () => new Date()
             throw new MissionConfigurationError("The selected cipher is not available for this mission.");
         }
         return typeof translation === "string"
-            && translation.trim() === variant.expectedTranslation.trim();
+            && translation.trim().toLowerCase() === variant.expectedTranslation.trim().toLowerCase();
     }
 
-    return { generate, restore, resetCurrentTransmission, validateTranslation };
+    async function validateAndRecordTranslation(missionId, cipherVariantId, translation) {
+        if (!validateTranslation(missionId, cipherVariantId, translation)) {
+            return { valid: false, transmission: null };
+        }
+
+        return serialize(async () => {
+            const state = validatePersistedState(await repository.readState());
+            const transmission = state.currentTransmission;
+            if (
+                transmission?.missionId !== missionId
+                || transmission.cipherVariantId !== cipherVariantId
+            ) {
+                return { valid: false, transmission };
+            }
+            if (transmission.cipherValidated === true) {
+                return { valid: true, transmission, state };
+            }
+
+            const mission = findMission(registry, missionId);
+            const variant = mission.cipherVariants.find((item) => item.id === cipherVariantId);
+            const validatedAt = now();
+            const updatedTransmission = {
+                ...transmission,
+                cipherValidated: true,
+                cipherValidatedAt: validatedAt,
+            };
+            const journalEntries = appendUniqueById(state.citizenIntelligenceJournal.entries, {
+                id: `cipher-validation:${missionId}:${cipherVariantId}`,
+                type: "cipher-translation-validated",
+                missionId,
+                cipherVariantId,
+                translation: variant.expectedTranslation,
+                validatedAt,
+            });
+            const investigationCheckpoints = variant.investigationCheckpoint
+                ? upsertById(state.investigationCheckpoints, {
+                    ...variant.investigationCheckpoint,
+                    missionId,
+                    cipherVariantId,
+                    evidenceRequirements: variant.evidenceRequirements,
+                })
+                : state.investigationCheckpoints;
+            const pendingMissions = variant.followUpMission
+                ? upsertById(state.missionProgression.pendingMissions ?? [], variant.followUpMission)
+                : state.missionProgression.pendingMissions ?? [];
+            const nextState = {
+                ...state,
+                currentTransmission: updatedTransmission,
+                citizenIntelligenceJournal: {
+                    ...state.citizenIntelligenceJournal,
+                    entries: journalEntries,
+                },
+                investigationCheckpoints,
+                missionProgression: {
+                    ...state.missionProgression,
+                    pendingMissions,
+                },
+            };
+
+            await repository.writeState(nextState);
+            return { valid: true, transmission: updatedTransmission, state: nextState };
+        });
+    }
+
+    return {
+        generate,
+        restore,
+        resetCurrentTransmission,
+        validateTranslation,
+        validateAndRecordTranslation,
+    };
 }
 
 export function renderMissionNarrative(mission, answers) {
@@ -217,8 +309,11 @@ function validateCipherVariants(mission) {
         }
         return;
     }
-    if (mission.cipherContentStatus !== "approved" || mission.cipherVariants.length !== CIPHER_VARIANT_COUNT) {
-        throw new MissionConfigurationError(`Mission ${mission.id} must have exactly three approved cipher variants.`);
+    if (
+        mission.cipherContentStatus !== "approved"
+        || mission.cipherVariants.length > CIPHER_VARIANT_COUNT
+    ) {
+        throw new MissionConfigurationError(`Mission ${mission.id} must have one to three approved cipher variants.`);
     }
 
     const ids = new Set();
@@ -237,6 +332,28 @@ function validateCipherVariants(mission) {
             || !variant.investigationPathway.every(isNonEmptyString)
             || !Array.isArray(variant.evidenceRequirements)
             || !variant.evidenceRequirements.every(isNonEmptyString)
+            || (
+                variant.investigationDirective !== undefined
+                && !isNonEmptyString(variant.investigationDirective)
+            )
+            || (
+                variant.investigationCheckpoint !== undefined
+                && (
+                    !isRecord(variant.investigationCheckpoint)
+                    || !isNonEmptyString(variant.investigationCheckpoint.id)
+                    || !isNonEmptyString(variant.investigationCheckpoint.destination)
+                    || variant.investigationCheckpoint.status !== "pending-integration"
+                )
+            )
+            || (
+                variant.followUpMission !== undefined
+                && (
+                    !isRecord(variant.followUpMission)
+                    || !isNonEmptyString(variant.followUpMission.id)
+                    || variant.followUpMission.type !== "simulator"
+                    || variant.followUpMission.status !== "pending-integration"
+                )
+            )
         ) {
             throw new MissionConfigurationError(`Mission ${mission.id} has an invalid cipher variant.`);
         }
@@ -314,6 +431,20 @@ function selectNextCipher(mission, currentRotation, answers) {
     const variantIds = new Set(mission.cipherVariants.map((variant) => variant.id));
     validateRotation(currentRotation, variantIds, mission.id);
 
+    if (mission.cipherVariants.length === 1) {
+        const variant = mission.cipherVariants[0];
+        return {
+            variant,
+            rotation: {
+                cycle: currentRotation.usedVariantIds.includes(variant.id)
+                    ? currentRotation.cycle + 1
+                    : currentRotation.cycle,
+                usedVariantIds: [variant.id],
+                history: [...currentRotation.history, variant.id].slice(-RECENT_CIPHER_LIMIT),
+            },
+        };
+    }
+
     let cycle = currentRotation.cycle;
     let usedVariantIds = [...currentRotation.usedVariantIds];
     if (usedVariantIds.length === mission.cipherVariants.length) {
@@ -371,6 +502,10 @@ function validatePersistedState(state) {
         || !Array.isArray(state.investigationCheckpoints)
         || !isRecord(state.missionProgression)
         || !Array.isArray(state.missionProgression.completedMissionIds)
+        || (
+            state.missionProgression.pendingMissions !== undefined
+            && !Array.isArray(state.missionProgression.pendingMissions)
+        )
     ) {
         throw new Error("Saved mission state has an unsupported or invalid structure.");
     }
@@ -387,6 +522,10 @@ function validatePersistedState(state) {
             || typeof transmission.narrative !== "string"
             || !(transmission.cipherVariantId === null || typeof transmission.cipherVariantId === "string")
             || typeof transmission.generatedAt !== "string"
+            || (
+                transmission.cipherValidated !== undefined
+                && typeof transmission.cipherValidated !== "boolean"
+            )
         )
     ) {
         throw new Error("Saved transmission has an unsupported or invalid structure.");
@@ -413,4 +552,19 @@ function isRecord(value) {
 
 function isNonEmptyString(value) {
     return typeof value === "string" && value.trim().length > 0;
+}
+
+function appendUniqueById(entries, entry) {
+    if (entries.some((existing) => existing?.id === entry.id)) {
+        return entries;
+    }
+    return [...entries, entry];
+}
+
+function upsertById(entries, entry) {
+    const index = entries.findIndex((existing) => existing?.id === entry.id);
+    if (index === -1) {
+        return [...entries, entry];
+    }
+    return entries.map((existing, entryIndex) => entryIndex === index ? entry : existing);
 }

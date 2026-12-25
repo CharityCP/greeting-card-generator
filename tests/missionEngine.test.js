@@ -74,11 +74,11 @@ describe("mission templates and cipher rotation", () => {
         for (const value of Object.values(answers)) {
             expect(transmission.narrative).toContain(value);
         }
-        expect(transmission.cipherVariantId).toBeNull();
+        expect(transmission.cipherVariantId).toBe("D-001");
         expect(storage.writes).toBe(1);
     });
 
-    test("registry includes all four factions and keeps unauthored production ciphers unavailable", () => {
+    test("registry activates only the approved D-001 production cipher", () => {
         expect(missionRegistry.factions.map((faction) => faction.id)).toEqual([
             "unity",
             "dissent",
@@ -87,8 +87,20 @@ describe("mission templates and cipher rotation", () => {
         ]);
         const productionMissions = missionRegistry.factions.flatMap((faction) => faction.templates);
         expect(productionMissions).toHaveLength(1);
-        expect(productionMissions[0].cipherContentStatus).toBe("awaiting-authorship");
-        expect(productionMissions[0].cipherVariants).toEqual([]);
+        expect(productionMissions[0].cipherContentStatus).toBe("approved");
+        expect(productionMissions[0].cipherVariants).toHaveLength(1);
+        expect(productionMissions[0].cipherVariants[0]).toMatchObject({
+            id: "D-001",
+            missionId: productionMissions[0].id,
+            difficulty: "beginner",
+            classification: "location-intelligence",
+            encodedMessage: "⋊⊕⊣",
+            expectedTranslation: "Unity",
+        });
+        expect(productionMissions[0].cipherVariants[0].investigationCheckpoint.status)
+            .toBe("pending-integration");
+        expect(productionMissions[0].cipherVariants[0].followUpMission.status)
+            .toBe("pending-integration");
     });
 
     test("initial state reserves journal, evidence, checkpoint, and progression collections", () => {
@@ -103,11 +115,15 @@ describe("mission templates and cipher rotation", () => {
         });
     });
 
-    test("requires three unique, fully associated cipher variants for authored missions", () => {
+    test("accepts one active authored variant while preserving the three-variant ceiling", () => {
         expect(validateMissionTemplate(testCipherMission)).toBe(testCipherMission);
-        expect(() => validateMissionTemplate({
+        expect(validateMissionTemplate({
             ...testCipherMission,
             cipherVariants: testCipherMission.cipherVariants.slice(0, 2),
+        })).toBeDefined();
+        expect(() => validateMissionTemplate({
+            ...testCipherMission,
+            cipherVariants: [...testCipherMission.cipherVariants, testCipherMission.cipherVariants[0]],
         })).toThrow(MissionConfigurationError);
         expect(() => validateMissionTemplate({
             ...testCipherMission,
@@ -123,6 +139,28 @@ describe("mission templates and cipher rotation", () => {
                 id: index === 2 ? testCipherMission.cipherVariants[0].id : variant.id,
             })),
         })).toThrow(MissionConfigurationError);
+    });
+
+    test("reuses the sole active production cipher without failing or inventing variants", async () => {
+        const storage = new MemoryStorage();
+        const mission = missionRegistry.factions
+            .flatMap((faction) => faction.templates)
+            .find((template) => template.factionId === "dissent");
+        const engine = createMissionEngine(
+            missionRegistry,
+            createLocalStorageRepository(storage),
+            () => "TEST_FIXTURE_TIMESTAMP",
+        );
+        const selections = [];
+        for (let index = 0; index < 4; index += 1) {
+            const transmission = await engine.generate(mission.id, dissentAnswers());
+            selections.push(transmission.cipherVariantId);
+        }
+
+        expect(selections).toEqual(["D-001", "D-001", "D-001", "D-001"]);
+        const state = JSON.parse(storage.getItem(MISSION_STATE_KEY));
+        expect(state.rotationHistory[mission.id].cycle).toBe(3);
+        expect(new Set(mission.cipherVariants.map((variant) => variant.id))).toEqual(new Set(["D-001"]));
     });
 
     test("citizen input influences selection among eligible fixture variants", async () => {
@@ -256,12 +294,66 @@ describe("mission templates and cipher rotation", () => {
         expect(engine.validateTranslation(
             TEST_FIXTURE_MISSION_ID,
             variant.id,
-            `  ${variant.expectedTranslation}  `,
+            `  ${variant.expectedTranslation.toUpperCase()}  `,
         )).toBe(true);
         expect(engine.validateTranslation(
             TEST_FIXTURE_MISSION_ID,
             variant.id,
             "TEST_FIXTURE_WRONG_TRANSLATION",
         )).toBe(false);
+    });
+
+    test("persists D-001 discovery, validated translation, archive checkpoint, and pending simulator", async () => {
+        const storage = new MemoryStorage();
+        const mission = missionRegistry.factions
+            .flatMap((faction) => faction.templates)
+            .find((template) => template.factionId === "dissent");
+        const repository = createLocalStorageRepository(storage);
+        const engine = createMissionEngine(
+            missionRegistry,
+            repository,
+            () => "TEST_FIXTURE_TIMESTAMP",
+        );
+        const transmission = await engine.generate(mission.id, dissentAnswers());
+        const discovered = await repository.readState();
+        const writesBeforeInvalid = storage.writes;
+        const invalidResult = await engine.validateAndRecordTranslation(
+            mission.id,
+            "D-001",
+            "TEST_FIXTURE_WRONG_TRANSLATION",
+        );
+
+        expect(transmission.cipherVariantId).toBe("D-001");
+        expect(discovered.citizenIntelligenceJournal.entries).toContainEqual(expect.objectContaining({
+            type: "cipher-discovered",
+            cipherVariantId: "D-001",
+        }));
+        expect(invalidResult.valid).toBe(false);
+        expect(storage.writes).toBe(writesBeforeInvalid);
+
+        const result = await engine.validateAndRecordTranslation(mission.id, "D-001", "  uNiTy  ");
+        expect(result.valid).toBe(true);
+        expect(result.transmission.cipherValidated).toBe(true);
+        expect(result.state.citizenIntelligenceJournal.entries).toContainEqual(expect.objectContaining({
+            type: "cipher-translation-validated",
+            cipherVariantId: "D-001",
+            translation: "Unity",
+        }));
+        expect(result.state.investigationCheckpoints).toContainEqual(expect.objectContaining({
+            id: "d001-archive-evidence",
+            destination: "Synth Nova Archives",
+            status: "pending-integration",
+        }));
+        expect(result.state.missionProgression.pendingMissions).toContainEqual(expect.objectContaining({
+            id: "d001-simulator-pending-integration",
+            status: "pending-integration",
+        }));
+        expect(result.state.collectedEvidence).toEqual([]);
+
+        const writesAfterValidation = storage.writes;
+        const repeatedResult = await engine.validateAndRecordTranslation(mission.id, "D-001", "Unity");
+        expect(repeatedResult.valid).toBe(true);
+        expect(storage.writes).toBe(writesAfterValidation);
+        expect((await engine.restore()).transmission.cipherValidated).toBe(true);
     });
 });
