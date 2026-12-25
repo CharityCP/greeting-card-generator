@@ -26,6 +26,15 @@ const codexusLink = document.querySelector("#open-codexus");
 const cipherValidationButton = document.querySelector("#validate-cipher");
 const nextDestinationButton = document.querySelector("#next-destination");
 const cipherValidationStatus = document.querySelector("#cipher-validation-status");
+const d001 = mission.cipherVariants.find((v) => v.id === "D-001");
+const archivePanel = document.querySelector("#archive-evidence-panel");
+const archiveLink = document.querySelector("#archive-destination-link");
+const archiveReference = document.querySelector("#archive-reference");
+const verifyEvidence = document.querySelector("#verify-archive-evidence");
+const evidenceStatus = document.querySelector("#archive-evidence-status");
+const journal = document.querySelector("#d001-journal");
+const discovery = document.querySelector("#sanctuary-discovery");
+archiveLink.href = d001.investigationCheckpoint.destinationUrl;
 const initialStory = "Complete all transmission parameters, then generate your story.";
 
 if (
@@ -107,6 +116,7 @@ function renderCipherUnavailable(message, status = "Awaiting transmission") {
     cipherTranslation.value = "";
     cipherTranslation.disabled = true;
     cipherValidationButton.disabled = true;
+    nextDestinationButton.disabled = true;
     cipherValidationStatus.textContent = "";
 }
 
@@ -131,13 +141,14 @@ function renderCipher(variant, isValidated = false) {
     }
     cipherTranslation.disabled = false;
     cipherValidationButton.disabled = false;
+    nextDestinationButton.disabled = !isValidated || !variant.investigationCheckpoint?.destinationUrl;
 }
 
 function renderInvestigationDirective(variant) {
     investigationDirectiveText.textContent = variant.investigationDirective;
     renderList(pathwayList, variant.investigationPathway);
     renderList(evidenceList, variant.evidenceRequirements);
-    checkpointStatus.textContent = `Archive evidence checkpoint: ${variant.investigationCheckpoint.title} — pending integration.`;
+    checkpointStatus.textContent = `Archive evidence checkpoint: ${variant.investigationCheckpoint.title} — find the matching record in the Archive.`;
     futureMissionStatus.textContent = `${variant.followUpMission.title}: pending integration.`;
 }
 
@@ -170,6 +181,50 @@ function reportError(prefix, error, statusElement) {
     console.error(prefix, error);
 }
 
+function renderJournal(state) {
+    const entries = state?.citizenIntelligenceJournal?.entries ?? [];
+    const discovered = entries.some((entry) => entry?.cipherVariantId === "D-001" && entry.type === "cipher-discovered");
+    const translated = entries.some((entry) => entry?.cipherVariantId === "D-001" && entry.type === "cipher-translation-validated");
+    const verified = translated && (state?.collectedEvidence ?? []).some((entry) => entry?.id === d001.investigationCheckpoint.id);
+    renderList(journal, [
+        (discovered ? "Complete: " : "Pending: ") + "Cipher detected",
+        (translated ? "Complete: " : "Pending: ") + "Cipher translated",
+        (verified ? "Complete: " : "Pending: ") + "Archive evidence verified",
+        (verified ? "Complete: " : "Pending: ") + "Sanctuary discovery",
+        "Pending: Pivotal Event Simulator integration",
+    ]);
+    archivePanel.hidden = !translated;
+    discovery.hidden = !verified;
+    archiveReference.disabled = verified;
+    verifyEvidence.disabled = verified;
+    nextDestinationButton.disabled = !translated;
+    if (verified) {
+        evidenceStatus.textContent = "Evidence verified. Your discovery is saved.";
+        if (!investigationDirective.hidden) checkpointStatus.textContent = "Archive evidence checkpoint: verified.";
+    }
+}
+nextDestinationButton.addEventListener("click", () => {
+    if (!nextDestinationButton.disabled) window.open(d001.investigationCheckpoint.destinationUrl, "_blank", "noopener,noreferrer");
+});
+verifyEvidence.addEventListener("click", async () => {
+    if (!engine) return;
+    verifyEvidence.disabled = true;
+    try {
+        const result = await engine.recordInvestigationEvidence(mission.id, d001.id, archiveReference.value);
+        if (!result.valid) {
+            evidenceStatus.textContent = result.reason === "incorrect" ? "Evidence not matched. Review the Archive records and try again." : "Decode the cipher before submitting evidence.";
+        } else {
+            archiveReference.value = "";
+            renderJournal(result.state);
+        }
+    } catch (error) {
+        reportError("Evidence could not be saved", error, evidenceStatus);
+    } finally {
+        verifyEvidence.disabled = archiveReference.disabled;
+    }
+});
+renderJournal(null);
+
 async function restoreTransmission() {
     if (!engine) {
         return;
@@ -180,6 +235,7 @@ async function restoreTransmission() {
         if (restored.transmission?.missionId === mission.id) {
             renderTransmission(restored.transmission, restored.cipherVariant);
         }
+        renderJournal(restored.state);
     } catch (error) {
         reportError("Saved transmission could not be restored", error, transmissionStatus);
     }
@@ -200,6 +256,7 @@ form.addEventListener("submit", async (event) => {
         const transmission = await engine.generate(mission.id, answers);
         renderTransmission(transmission, transmission.cipherVariant);
         transmissionStatus.textContent = "Transmission generated and saved";
+        renderJournal((await engine.restore()).state);
     } catch (error) {
         if (error instanceof MissionInputError) {
             transmissionStatus.textContent = error.message;
@@ -217,7 +274,7 @@ form.addEventListener("reset", (event) => {
     }
 
     void engine.resetCurrentTransmission()
-        .then(() => {
+        .then((state) => {
             for (const input of form.querySelectorAll("input")) {
                 input.value = "";
             }
@@ -225,6 +282,9 @@ form.addEventListener("reset", (event) => {
             storyOutput.classList.remove("has-transmission");
             transmissionStatus.textContent = "Awaiting input";
             renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");
+            archiveReference.value = "";
+            evidenceStatus.textContent = "";
+            renderJournal(state);
         })
         .catch((error) => {
             reportError("Transmission could not be reset", error, transmissionStatus);
@@ -254,7 +314,8 @@ cipherValidationButton.addEventListener("click", async () => {
         }
 
         renderCipher(activeCipher, true);
-        cipherValidationStatus.textContent = "Translation validated: Unity. Investigation progress is saved locally; the archive destination is pending integration.";
+        cipherValidationStatus.textContent = "Translation validated: Unity. Visit the Archive and return with the matching record reference.";
+        renderJournal(result.state);
     } catch (error) {
         reportError("Cipher validation could not run", error, cipherValidationStatus);
     } finally {

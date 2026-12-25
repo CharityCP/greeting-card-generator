@@ -80,7 +80,9 @@ const dissentMission = {
                 id: "d001-archive-evidence",
                 title: "Synth Nova Archives evidence",
                 destination: "Synth Nova Archives",
-                status: "pending-integration",
+                destinationUrl: "https://synth-nova-archive.netlify.app/#d001-investigation",
+                evidenceReference: "D001-B",
+                status: "available",
             },
             followUpMission: {
                 id: "d001-simulator-pending-integration",

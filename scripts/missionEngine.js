@@ -211,6 +211,7 @@ export function createMissionEngine(registry, repository, now = () => new Date()
             const investigationCheckpoints = variant.investigationCheckpoint
                 ? upsertById(state.investigationCheckpoints, {
                     ...variant.investigationCheckpoint,
+                    status: state.collectedEvidence.some((entry) => entry?.id === variant.investigationCheckpoint.id) ? "verified" : variant.investigationCheckpoint.status,
                     missionId,
                     cipherVariantId,
                     evidenceRequirements: variant.evidenceRequirements,
@@ -238,7 +239,43 @@ export function createMissionEngine(registry, repository, now = () => new Date()
         });
     }
 
+    function recordInvestigationEvidence(missionId, cipherVariantId, reference) {
+        const mission = findMission(registry, missionId);
+        const variant = mission.cipherVariants.find((item) => item.id === cipherVariantId);
+        const checkpoint = variant?.investigationCheckpoint;
+        if (!checkpoint || checkpoint.status !== "available" || !checkpoint.evidenceReference) {
+            return Promise.resolve({ valid: false, reason: "unavailable" });
+        }
+        return serialize(async () => {
+            const state = validatePersistedState(await repository.readState());
+            const translated = state.citizenIntelligenceJournal.entries.some((entry) =>
+                entry?.type === "cipher-translation-validated" && entry.missionId === missionId && entry.cipherVariantId === cipherVariantId
+            );
+            if (!translated) return { valid: false, reason: "locked", state };
+            if (typeof reference !== "string" || reference.trim().toUpperCase() !== checkpoint.evidenceReference.toUpperCase()) {
+                return { valid: false, reason: "incorrect", state };
+            }
+            if (state.collectedEvidence.some((entry) => entry?.id === checkpoint.id)) {
+                return { valid: true, state };
+            }
+            const verifiedAt = now();
+            const evidence = { id: checkpoint.id, missionId, cipherVariantId, reference: checkpoint.evidenceReference, verifiedAt };
+            const nextState = {
+                ...state,
+                collectedEvidence: appendUniqueById(state.collectedEvidence, evidence),
+                investigationCheckpoints: upsertById(state.investigationCheckpoints, { ...checkpoint, missionId, cipherVariantId, status: "verified", verifiedAt }),
+                citizenIntelligenceJournal: {
+                    ...state.citizenIntelligenceJournal,
+                    entries: appendUniqueById(state.citizenIntelligenceJournal.entries, { id: `evidence:${checkpoint.id}`, type: "archive-evidence-verified", missionId, cipherVariantId, verifiedAt }),
+                },
+            };
+            await repository.writeState(nextState);
+            return { valid: true, state: nextState };
+        });
+    }
+
     return {
+        recordInvestigationEvidence,
         generate,
         restore,
         resetCurrentTransmission,
@@ -342,7 +379,7 @@ function validateCipherVariants(mission) {
                     !isRecord(variant.investigationCheckpoint)
                     || !isNonEmptyString(variant.investigationCheckpoint.id)
                     || !isNonEmptyString(variant.investigationCheckpoint.destination)
-                    || variant.investigationCheckpoint.status !== "pending-integration"
+                    || !["pending-integration", "available"].includes(variant.investigationCheckpoint.status)
                 )
             )
             || (

@@ -98,7 +98,7 @@ describe("mission templates and cipher rotation", () => {
             expectedTranslation: "Unity",
         });
         expect(productionMissions[0].cipherVariants[0].investigationCheckpoint.status)
-            .toBe("pending-integration");
+            .toBe("available");
         expect(productionMissions[0].cipherVariants[0].followUpMission.status)
             .toBe("pending-integration");
     });
@@ -342,7 +342,7 @@ describe("mission templates and cipher rotation", () => {
         expect(result.state.investigationCheckpoints).toContainEqual(expect.objectContaining({
             id: "d001-archive-evidence",
             destination: "Synth Nova Archives",
-            status: "pending-integration",
+            status: "available",
         }));
         expect(result.state.missionProgression.pendingMissions).toContainEqual(expect.objectContaining({
             id: "d001-simulator-pending-integration",
@@ -356,4 +356,24 @@ describe("mission templates and cipher rotation", () => {
         expect(storage.writes).toBe(writesAfterValidation);
         expect((await engine.restore()).transmission.cipherValidated).toBe(true);
     });
+});
+
+test("D-001 evidence requires translation and survives reset without unlocking the simulator", async () => {
+    const storage = new MemoryStorage();
+    const repository = createLocalStorageRepository(storage);
+    const engine = createMissionEngine(missionRegistry, repository);
+    const mission = missionRegistry.factions.flatMap(f => f.templates)[0];
+    await engine.generate(mission.id, dissentAnswers());
+    expect((await engine.recordInvestigationEvidence(mission.id, "D-001", "D001-B")).valid).toBe(false);
+    await engine.validateAndRecordTranslation(mission.id, "D-001", "Unity");
+    expect((await engine.recordInvestigationEvidence(mission.id, "D-001", "D001-A")).valid).toBe(false);
+    await engine.resetCurrentTransmission();
+    expect((await engine.recordInvestigationEvidence(mission.id, "D-001", " d001-b ")).valid).toBe(true);
+    const restored = await engine.restore();
+    expect(restored.state.collectedEvidence).toHaveLength(1);
+    expect(restored.state.investigationCheckpoints[0].status).toBe("verified");
+    expect(restored.state.missionProgression.completedMissionIds).toEqual([]);
+    await engine.generate(mission.id, dissentAnswers());
+    await engine.validateAndRecordTranslation(mission.id, "D-001", "Unity");
+    expect((await engine.restore()).state.investigationCheckpoints[0].status).toBe("verified");
 });
