@@ -19,6 +19,10 @@
     box-sizing: border-box;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 body {
     min-width: 320px;
     min-height: 100vh;
@@ -232,20 +236,25 @@ textarea:focus-visible,
 
 .transmission-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
     align-items: stretch;
 }
 
 .terminal-panel {
     min-width: 0;
-    padding: clamp(18px, 2vw, 28px);
+    padding: clamp(16px, 1.6vw, 22px);
     border: 1px solid var(--cyan-muted);
     border-radius: 8px;
     background:
         linear-gradient(145deg, rgba(15, 54, 68, 0.72), transparent 54%),
         var(--panel);
     box-shadow: 0 14px 45px rgba(0, 0, 0, 0.2), inset 0 0 34px rgba(64, 186, 203, 0.035);
+}
+
+.output-panel {
+    display: flex;
+    flex-direction: column;
 }
 
 .panel-heading {
@@ -397,7 +406,8 @@ textarea:focus-visible,
 }
 
 .story-output {
-    min-height: 400px;
+    flex: 1;
+    min-height: 0;
     padding: 18px;
     border: 1px solid rgba(87, 231, 242, 0.2);
     border-left: 2px solid var(--cyan);
@@ -416,21 +426,214 @@ textarea:focus-visible,
 }
 
 .cipher-panel {
-    margin-top: 24px;
-    padding: 19px;
+    margin-top: 0;
+    padding: clamp(16px, 1.6vw, 22px);
     border: 1px solid var(--cyan-muted);
-    border-radius: 6px;
+    border-radius: 8px;
     background:
         linear-gradient(145deg, rgba(20, 73, 86, 0.42), transparent 58%),
         var(--panel-raised);
 }
 
-.cipher-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
+.investigation-section {
+    margin-top: 22px;
+}
+
+.investigation-heading {
+    margin-bottom: 12px;
+}
+
+.investigation-heading h2 {
+    margin: 4px 0 0;
+    color: var(--gold);
+    font-family: "Orbitron", sans-serif;
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
+    font-weight: 500;
+}
+
+.investigation-panel {
+    min-width: 0;
+}
+
+.investigation-panel + .investigation-panel {
+    margin-top: 16px;
+}
+
+.journal-panel > .cipher-heading {
+    margin-bottom: 14px;
+}
+
+.progress-tracker {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 12px 0;
+    list-style: none;
+}
+
+.progress-step {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 7px;
+    min-width: 0;
+    padding: 0 8px;
+    text-align: center;
+}
+
+.progress-step:not(:last-child)::after {
+    position: absolute;
+    z-index: 0;
+    top: 17px;
+    right: calc(-50% + 20px);
+    left: calc(50% + 20px);
+    height: 2px;
+    background: rgba(154, 181, 189, 0.25);
+    content: "";
+}
+
+.checkpoint-marker {
+    z-index: 1;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid rgba(154, 181, 189, 0.45);
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--muted);
+    font-family: "Orbitron", sans-serif;
+    font-size: 0.67rem;
+}
+
+.progress-step[data-state="complete"] .checkpoint-marker {
+    border-color: var(--cyan);
+    background: rgba(87, 231, 242, 0.16);
+    box-shadow: 0 0 14px rgba(87, 231, 242, 0.18);
+    color: var(--cyan);
+}
+
+.progress-step[data-state="complete"]::after {
+    background: var(--cyan-muted);
+}
+
+.progress-step[data-state="pending"] .checkpoint-marker {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(242, 196, 109, 0.14);
+    color: var(--gold);
+}
+
+.checkpoint-label {
+    color: #d3e4e7;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.progress-step[data-state="locked"] .checkpoint-label {
+    color: #8199a1;
+}
+
+.checkpoint-state {
+    color: var(--muted);
+    font-family: "Orbitron", sans-serif;
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.progress-step[data-state="complete"] .checkpoint-state {
+    color: var(--cyan);
+}
+
+.progress-step[data-state="pending"] .checkpoint-state {
+    color: var(--gold);
+}
+
+.progress-step[data-state="locked"] .checkpoint-state {
+    color: #8199a1;
+}
+
+#archive-evidence-panel {
+    margin-top: 16px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(87, 231, 242, 0.2);
+}
+
+#archive-evidence-panel > p,
+#archive-evidence-status {
+    margin-top: 0;
+    color: var(--muted);
+}
+
+#archive-evidence-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
     gap: 12px;
+    margin-top: 14px;
+}
+
+#archive-evidence-controls .field {
+    min-width: 0;
+}
+
+#archive-evidence-controls .button {
+    width: auto;
+}
+
+#sanctuary-discovery {
+    margin-top: 14px;
+    padding: 12px 15px;
+    border: 1px solid rgba(242, 196, 109, 0.4);
+    border-radius: 5px;
+    background: rgba(3, 20, 29, 0.45);
+}
+
+#sanctuary-discovery h4 {
+    margin: 0 0 5px;
+    color: var(--gold);
+    font-family: "Orbitron", sans-serif;
+    font-size: 0.86rem;
+}
+
+#sanctuary-discovery p {
+    margin: 5px 0;
+}
+
+.discovery-artwork {
+    margin: 12px 0;
+}
+
+.discovery-artwork:empty {
+    display: none;
+}
+
+.discovery-artwork:not(:empty) {
+    overflow: hidden;
+    border: 1px solid var(--cyan-muted);
+    border-radius: 4px;
+    background: rgba(3, 20, 29, 0.68);
+}
+
+.discovery-artwork img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+#d001-journal {
+    margin: 0;
+    padding: 0;
+}
+
+.cipher-heading {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
 }
 
 .cipher-heading h3 {
@@ -447,9 +650,26 @@ textarea:focus-visible,
     color: var(--muted);
 }
 
+.cipher-availability,
+.cipher-security-note,
+.cipher-validation-status {
+    text-align: center;
+}
+
+#cipher-details > h4 {
+    margin: 10px 0 4px;
+    color: var(--gold);
+    font-family: "Orbitron", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-align: center;
+}
+
 .cipher-message {
-    min-height: 52px;
-    padding: 12px;
+    width: min(100%, 560px);
+    min-height: 72px;
+    margin: 10px auto 16px;
+    padding: 12px 18px;
     border: 1px solid var(--cyan-muted);
     border-radius: 4px;
     background: rgba(3, 20, 29, 0.68);
@@ -464,11 +684,12 @@ textarea:focus-visible,
 }
 
 .cipher-classification {
-    margin: -6px 0 14px;
+    margin: 0 0 12px;
     color: var(--muted);
     font-size: 0.84rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+    text-align: center;
 }
 
 .investigation-directive {
@@ -518,7 +739,10 @@ textarea:focus-visible,
 }
 
 .cipher-translation-field {
+    width: min(100%, 720px);
     margin-top: 15px;
+    margin-right: auto;
+    margin-left: auto;
 }
 
 .field textarea {
@@ -545,6 +769,7 @@ textarea:focus-visible,
 .cipher-actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
 }
 
@@ -553,7 +778,7 @@ textarea:focus-visible,
 }
 
 .cipher-validation-status {
-    min-height: 1.4em;
+    min-height: 0;
     margin: 9px 0 0;
 }
 
@@ -582,9 +807,34 @@ textarea:focus-visible,
     .transmission-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+}
 
-    .story-output {
-        min-height: 280px;
+@media (max-width: 700px) {
+    .progress-tracker {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .progress-step {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+        align-items: center;
+        justify-items: start;
+        gap: 0 12px;
+        padding: 0;
+        text-align: left;
+    }
+
+    .progress-step:not(:last-child)::after {
+        top: 36px;
+        right: auto;
+        bottom: -12px;
+        left: 17px;
+        width: 2px;
+        height: auto;
+    }
+
+    #archive-evidence-controls {
+        grid-template-columns: minmax(0, 1fr) auto;
     }
 }
 
@@ -653,8 +903,15 @@ textarea:focus-visible,
         width: 100%;
     }
 
+    #archive-evidence-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #archive-evidence-controls .button {
+        width: 100%;
+    }
+
     .story-output {
-        min-height: 230px;
         padding: 14px;
     }
 

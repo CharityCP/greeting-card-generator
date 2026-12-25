@@ -28,12 +28,15 @@ const nextDestinationButton = document.querySelector("#next-destination");
 const cipherValidationStatus = document.querySelector("#cipher-validation-status");
 const d001 = mission.cipherVariants.find((v) => v.id === "D-001");
 const archivePanel = document.querySelector("#archive-evidence-panel");
+const archiveEvidenceControls = document.querySelector("#archive-evidence-controls");
+const archiveEvidenceInstructions = document.querySelector("#archive-evidence-instructions");
 const archiveLink = document.querySelector("#archive-destination-link");
 const archiveReference = document.querySelector("#archive-reference");
 const verifyEvidence = document.querySelector("#verify-archive-evidence");
 const evidenceStatus = document.querySelector("#archive-evidence-status");
 const journal = document.querySelector("#d001-journal");
 const discovery = document.querySelector("#sanctuary-discovery");
+const discoveryArtwork = document.querySelector("#sanctuary-artwork");
 archiveLink.href = d001.investigationCheckpoint.destinationUrl;
 const initialStory = "Complete all transmission parameters, then generate your story.";
 
@@ -186,15 +189,43 @@ function renderJournal(state) {
     const discovered = entries.some((entry) => entry?.cipherVariantId === "D-001" && entry.type === "cipher-discovered");
     const translated = entries.some((entry) => entry?.cipherVariantId === "D-001" && entry.type === "cipher-translation-validated");
     const verified = translated && (state?.collectedEvidence ?? []).some((entry) => entry?.id === d001.investigationCheckpoint.id);
-    renderList(journal, [
-        (discovered ? "Complete: " : "Pending: ") + "Cipher detected",
-        (translated ? "Complete: " : "Pending: ") + "Cipher translated",
-        (verified ? "Complete: " : "Pending: ") + "Archive evidence verified",
-        (verified ? "Complete: " : "Pending: ") + "Sanctuary discovery",
-        "Pending: Pivotal Event Simulator integration",
-    ]);
+    const checkpoints = [
+        { label: "Cipher detected", state: discovered ? "complete" : "pending" },
+        { label: "Cipher translated", state: translated ? "complete" : discovered ? "pending" : "locked" },
+        { label: "Archive evidence verified", state: verified ? "complete" : translated ? "pending" : "locked" },
+        { label: "Sanctuary discovery", state: verified ? "complete" : "locked" },
+        { label: "Pivotal Event Simulator", state: "locked" },
+    ];
+
+    journal.replaceChildren();
+    for (const [index, checkpoint] of checkpoints.entries()) {
+        const item = document.createElement("li");
+        item.className = "progress-step";
+        item.dataset.state = checkpoint.state;
+        item.setAttribute("aria-label", `${checkpoint.state}: ${checkpoint.label}`);
+
+        const marker = document.createElement("span");
+        marker.className = "checkpoint-marker";
+        marker.setAttribute("aria-hidden", "true");
+        marker.textContent = String(index + 1).padStart(2, "0");
+
+        const label = document.createElement("span");
+        label.className = "checkpoint-label";
+        label.textContent = checkpoint.label;
+
+        const status = document.createElement("span");
+        status.className = "checkpoint-state";
+        status.textContent = checkpoint.state;
+
+        item.append(marker, label, status);
+        journal.append(item);
+    }
+
     archivePanel.hidden = !translated;
+    archiveEvidenceControls.hidden = verified;
+    archiveEvidenceInstructions.hidden = verified;
     discovery.hidden = !verified;
+    discoveryArtwork.hidden = !verified;
     archiveReference.disabled = verified;
     verifyEvidence.disabled = verified;
     nextDestinationButton.disabled = !translated;
