@@ -1,47 +1,188 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Join "The Synth Nova Chronicles"</title>
-	<link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/alfuix/dist/css/alfuix.min.css">
-	  
-		<link rel="preconnect" href="https://fonts.googleapis.com">
-		<link rel="preconnect" href="https://fonts.gstatic.com"crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
-		<link rel="stylesheet" href= "style.css">
-<head>
- <header> 
-	<h1>Synth Nova Chronicles</h1>
-			<div class= "navigate">
-				<nav>
-					<ul>
-						<li><b><a href="unity.html ">Unity</a><b></li>
-						<li><b><a href="dissent.html">Dissent</a><b></li>
-						<li><b><a href="domination.html">Domination</a><b></li>
-						<li><b><a href="elite.html">Elitest</a><b></li>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071f2b">
+    <title>Synth Nova Mission Transmission Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div class="page-shell" data-interface="mission-terminal">
+        <header class="site-header">
+            <a class="brand-lockup" href="./index.html" aria-label="Synth Nova Chronicles home">
+                <span class="brand-sigil" aria-hidden="true">SN</span>
+                <span>
+                    <span class="eyebrow">CHRONICLES / TRANSMISSION NETWORK</span>
+                    <span class="brand-name">Synth Nova Chronicles</span>
+                </span>
+            </a>
+            <p class="creator-credit">A universe of stories by <span>Charity Perkins</span></p>
+        </header>
 
-					</ul>
-				</nav>
-			<div>
-			
-			<!--<div class= imageRow >
-		<img src="synth.jpeg" href= "Synth Nova">
-		<img src="kryosNemesis.jpeg" href= "Kryos Battle Pose">
-		<img src="hyuk.jpeg" href= "Former Elite Prince">
-		<img src="aridyn.jpeg" href= "Aridyn Unconcerned">
-	
-	  <div> -->
-	  
-  </header>
+        <nav class="faction-navigation" aria-label="Faction navigation">
+            <ul>
+                <li>
+                    <span class="faction-tab is-coming-soon" aria-disabled="true">
+                        <span>Unity</span>
+                        <small>Coming soon</small>
+                    </span>
+                </li>
+                <li>
+                    <a class="faction-tab is-active" href="./index.html" aria-current="page">
+                        <span>Dissent</span>
+                        <small>Active Mad Lib</small>
+                    </a>
+                </li>
+                <li>
+                    <span class="faction-tab is-coming-soon" aria-disabled="true">
+                        <span>Domination</span>
+                        <small>Coming soon</small>
+                    </span>
+                </li>
+                <li>
+                    <span class="faction-tab is-coming-soon" aria-disabled="true">
+                        <span>Elite</span>
+                        <small>Coming soon</small>
+                    </span>
+                </li>
+            </ul>
+        </nav>
 
-		<body>
-			<h2> Let's Game Ourselves To Understanding </h2>
+        <main id="main-content">
+            <section class="terminal-heading" aria-labelledby="terminal-title">
+                <div>
+                    <p class="eyebrow">MISSION CONTROL / LIVE SESSION</p>
+                    <h1 id="terminal-title">Mission Transmission Terminal</h1>
+                    <p class="tagline">Let's Game Ourselves To Understanding</p>
+                </div>
+                <p class="terminal-indicator"><span aria-hidden="true"></span> Dissent channel online</p>
+            </section>
 
+            <div class="transmission-grid">
+                <section class="terminal-panel input-panel" aria-labelledby="form-title">
+                    <header class="panel-heading">
+                        <span class="panel-index" aria-hidden="true">01</span>
+                        <div>
+                            <p class="eyebrow">TRANSMISSION PARAMETERS</p>
+                            <h2 id="form-title">Dissent Mad Lib</h2>
+                        </div>
+                    </header>
+                    <p class="panel-instructions" id="form-instructions">Complete each field to assemble your story transmission.</p>
 
-			
+                    <form id="madlib-form" aria-describedby="form-instructions">
+                        <div id="mission-fields" class="inputs-grid"></div>
 
+                        <div class="form-actions">
+                            <button class="button button-primary" type="submit">Generate Transmission</button>
+                            <button class="button button-secondary" type="reset">Reset</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="terminal-panel output-panel" aria-labelledby="output-title">
+                    <header class="panel-heading output-heading">
+                        <span class="panel-index" aria-hidden="true">02</span>
+                        <div>
+                            <p class="eyebrow">INCOMING / OUTGOING</p>
+                            <h2 id="output-title">Narrative Transmission</h2>
+                        </div>
+                        <p id="transmission-status" class="transmission-status" role="status" aria-live="polite">Awaiting input</p>
+                    </header>
+                    <p class="output-instructions">Your completed Dissent chronicle will appear below.</p>
+                    <div id="story-output" class="story-output" role="region" aria-labelledby="output-title" aria-live="polite" aria-atomic="true" tabindex="0">Complete all transmission parameters, then generate your story.</div>
+                </section>
+            </div>
+
+            <section class="investigation-section" aria-labelledby="investigation-title">
+                <header class="investigation-heading">
+                    <p class="eyebrow">INVESTIGATION / PROGRESS TRACKING</p>
+                    <h2 id="investigation-title">Investigation Hub</h2>
+                </header>
+                <section class="cipher-panel investigation-panel" aria-labelledby="cipher-title" data-module="cipher-engine">
+                    <header class="cipher-heading">
+                        <div>
+                            <p class="eyebrow">SIGNAL ANALYSIS / PHASE 03</p>
+                            <h3 id="cipher-title">Ætherian Cipher Transmission</h3>
+                        </div>
+                        <p id="cipher-status" class="transmission-status" role="status" aria-live="polite">Awaiting transmission</p>
+                    </header>
+                    <p id="cipher-availability" class="cipher-availability">Generate a Dissent transmission to reveal an approved cipher.</p>
+
+                    <div id="cipher-details" hidden>
+                        <h4 id="cipher-variant-title"></h4>
+                        <p id="cipher-classification" class="cipher-classification"></p>
+                        <p id="cipher-variant-narrative" class="cipher-variant-narrative" hidden></p>
+                        <h4>Encoded message</h4>
+                        <p id="cipher-message" class="cipher-message" role="img" aria-label="Encoded Ætherian glyph sequence. Translate it using the Codexus."></p>
+                        <section id="investigation-directive" class="investigation-directive" aria-labelledby="investigation-directive-title" hidden>
+                            <h4 id="investigation-directive-title">Investigation directive</h4>
+                            <p id="investigation-directive-text"></p>
+                            <div class="cipher-reference-grid">
+                                <section aria-labelledby="pathway-title">
+                                    <h4 id="pathway-title">Investigation pathway</h4>
+                                    <ol id="investigation-pathway"></ol>
+                                </section>
+                                <section aria-labelledby="evidence-title">
+                                    <h4 id="evidence-title">Evidence requirements</h4>
+                                    <ul id="evidence-requirements"></ul>
+                                </section>
+                            </div>
+                            <p id="checkpoint-status" class="integration-status"></p>
+                            <p id="future-mission-status" class="integration-status"></p>
+                        </section>
+                    </div>
+
+                    <label class="field cipher-translation-field" for="cipher-translation">
+                        <span>Citizen translation</span>
+                        <textarea id="cipher-translation" rows="3" disabled placeholder="Generate a Dissent transmission to receive a cipher."></textarea>
+                    </label>
+                    <p class="cipher-security-note">Local cipher checks are informational only and do not authorize mission access.</p>
+                    <div class="cipher-actions">
+                        <a class="button button-secondary" id="open-codexus" href="https://aetherian-codexus.netlify.app/" target="_blank" rel="noopener noreferrer">Access Ætherian Codexus</a>
+                        <button class="button button-secondary" id="validate-cipher" type="button" disabled>Validate Cipher</button>
+                        <button class="button button-secondary" id="next-destination" type="button" disabled>Next Investigation Destination</button>
+                    </div>
+                    <p id="cipher-validation-status" class="cipher-validation-status" role="status" aria-live="polite"></p>
+                </section>
+
+                <section class="cipher-panel investigation-panel journal-panel" aria-labelledby="journal-title">
+                    <header class="cipher-heading">
+                        <div>
+                            <p class="eyebrow">CITIZEN RECORD / MISSION PROGRESS</p>
+                            <p id="journal-investigation-title" class="journal-investigation-title"></p>
+                            <h3 id="journal-title">Citizen Intelligence Journal</h3>
+                        </div>
+                    </header>
+                    <ol id="investigation-journal" class="progress-tracker" aria-label="Mission checkpoints"></ol>
+                    <div id="archive-evidence-panel" hidden>
+                        <p id="archive-evidence-instructions"></p>
+                        <p id="archive-pending-status" class="integration-status" hidden></p>
+                        <a id="archive-destination-link" class="button button-secondary" target="_blank" rel="noopener noreferrer">Open Synth Nova Archive</a>
+                        <div id="archive-evidence-controls">
+                            <label class="field" for="archive-reference"><span>Archive record reference</span><input id="archive-reference" type="text" autocomplete="off"></label>
+                            <button id="verify-archive-evidence" class="button button-secondary" type="button">Submit Evidence</button>
+                        </div>
+                        <p id="archive-evidence-status" role="status" aria-live="polite"></p>
+                    </div>
+                    <section id="investigation-discovery" class="discovery-panel" hidden aria-labelledby="discovery-title">
+                        <h4 id="discovery-title"></h4>
+                        <p id="discovery-reward"></p>
+                        <figure id="discovery-artwork" class="discovery-artwork" hidden></figure>
+                        <p id="discovery-follow-up" hidden></p>
+                    </section>
+                </section>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <span>SYNTH NOVA CHRONICLES</span>
+            <span>Transmission terminal by Charity Perkins</span>
+        </footer>
+    </div>
+    <script type="module" src="./scripts/dissentCode.js"></script>
 </body>
-
 </html>
