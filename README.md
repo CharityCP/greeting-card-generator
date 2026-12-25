@@ -25,6 +25,29 @@ bun run preview
 The production build is written to `dist/`. Vite uses the project-site base
 path `/greeting-card-generator/` for GitHub Pages.
 
+## Mission and cipher engine
+
+Mission templates are registered by faction in `scripts/missionRegistry.js`.
+An authored mission must supply exactly three unique cipher variants with
+mission IDs, encoded messages, expected translations, investigation pathways,
+and evidence requirements. Dissent's cipher content is intentionally marked
+awaiting authorship; Unity, Domination, and Elite have no mission templates yet.
+No test cipher fixtures are included in production content.
+
+The engine stores the current transmission, bounded recent cipher history,
+cycle progress, and empty journal/evidence/checkpoint/progression collections
+in localStorage. Form reset clears only the current transmission. The async
+repository boundary is intended to permit a future shared persistence adapter.
+Browser storage and translation checks are client-side and are not secure
+mission authorization; Supabase, authentication, and authorization are not
+implemented.
+
+Run the automated engine tests with:
+
+```sh
+bun run test
+```
+
 ## GitHub Pages deployment
 
 The repository's live Pages deployment settings are not changed by this setup.

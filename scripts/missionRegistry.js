@@ -1,0 +1,68 @@
+const dissentMission = {
+    id: "dissent-wasteland-madlib",
+    missionId: "dissent-wasteland-madlib",
+    factionId: "dissent",
+    title: "Dissent Mad Lib",
+    status: "available",
+    templateId: "dissent-story-v1",
+    fields: [
+        { name: "hero", inputId: "heroInputBox", label: "A hero name", placeholder: "Superman, Captain America..." },
+        { name: "villain", inputId: "villainInputBox", label: "A villain name", placeholder: "Lex Luthor, Thanos..." },
+        { name: "adjective1", inputId: "adjective1InputBox", label: "First adjective", placeholder: "Small, blue..." },
+        { name: "apocalypticLocation", inputId: "locationInputBox", label: "Post-apocalyptic location", placeholder: "Wastelands, city ruins..." },
+        { name: "sciFiWeapon", inputId: "weaponInputBox", label: "Sci-fi weapon", placeholder: "Lightsaber, plasma gun..." },
+        { name: "vehicleType", inputId: "vehicleInputBox", label: "Type of vehicle", placeholder: "Mercedes, BMW..." },
+        { name: "alienCreature", inputId: "alienInputBox", label: "An alien creature", placeholder: "Klingon, Vulcan..." },
+        { name: "verb1", inputId: "verb1InputBox", label: "First verb", placeholder: "Dance, run..." },
+        { name: "adjective2", inputId: "adjective2InputBox", label: "Second adjective", placeholder: "Frantically, surprisingly..." },
+        { name: "artifact", inputId: "artifactInputBox", label: "Name of powerful artifact", placeholder: "Infinity Stones, Vibranium..." },
+        { name: "pluralNoun", inputId: "pluralNounInputBox", label: "A plural noun", placeholder: "Puppies, bowling balls..." },
+        { name: "verbIng", inputId: "verbIngInputBox", label: "Verb ending in -ing", placeholder: "Creating, exercising..." },
+        { name: "explosion", inputId: "explosionInputBox", label: "Type of explosion", placeholder: "Bombs, fire bursts..." },
+        { name: "adjective3", inputId: "adjective3InputBox", label: "Third adjective", placeholder: "Fastest, tallest..." },
+        { name: "bodyPart", inputId: "bodyPartInputBox", label: "A body part", placeholder: "Arm, leg, knee..." },
+        { name: "futureTech", inputId: "futureTechInputBox", label: "Futuristic technology", placeholder: "Hover cars, beam transporter..." },
+        { name: "soundEffect", inputId: "soundEffectInputBox", label: "Sound effect", placeholder: "Kablam, Splatt..." },
+        { name: "verb2", inputId: "verb2InputBox", label: "Second verb", placeholder: "Fry, simmer..." },
+        { name: "battleCall", inputId: "battleCallInputBox", label: "Battle call", placeholder: "Hoorah, Banzai..." },
+        { name: "adjective4", inputId: "adjective4InputBox", label: "Fourth adjective", placeholder: "Green, slimy..." },
+    ],
+    narrativeTemplate: `Long after the world had been destroyed, the last survivors lived among the ruins of {{apocalypticLocation}}. `
+        + `The forces of good, led by {{hero}}, a brave warrior carrying the {{artifact}}. `
+        + `Their great enemy was {{villain}}, the ruler of the {{adjective1}} empire. `
+        + `"Today our world ends!" shouted {{villain}}. `
+        + `{{hero}} stepped forward. `
+        + `"I will never let you destroy what remains of humanity." `
+        + `The battle began. {{hero}} raced into the fight in a {{vehicleType}}, `
+        + `while a {{alienCreature}} blocked the path. `
+        + `The hero began {{verbIng}} across the battlefield, while {{pluralNoun}} flew through the air. `
+        + `Suddenly, a massive {{explosion}} rocked the ground. `
+        + `"{{battleCall}}!" yelled {{hero}}, using a mysterious {{futureTech}}. `
+        + `The hero managed to {{verb1}} directly toward the enemy fortress. `
+        + `But {{villain}} was waiting. `
+        + `The villain raised a {{sciFiWeapon}} and fired. {{soundEffect}}! `
+        + `The blast struck {{hero}} in the {{bodyPart}}, knocking them to the ground. `
+        + `"You're finished!" laughed {{villain}}. `
+        + `But the hero stood back up. `
+        + `With an expression of {{adjective2}}, {{hero}} raised the {{artifact}} `
+        + `and it began to glow with {{adjective4}} energy. `
+        + `The villain charged. The hero charged. `
+        + `Both sides {{verb2}} toward each other as the entire battlefield shook. `
+        + `Then came the final {{explosion}}. `
+        + `When the smoke cleared, only the heroic warrior remained standing. `
+        + `The forces of evil had been defeated. `
+        + `The survivors looked toward the ruined sky as the hero declared, `
+        + `"Even after the end of the world, there is still hope." `
+        + `And for the first time in generations, humanity believed that the future could be {{adjective3}}.`,
+    cipherContentStatus: "awaiting-authorship",
+    cipherVariants: [],
+};
+
+export const missionRegistry = {
+    factions: [
+        { id: "unity", name: "Unity", status: "coming-soon", templates: [] },
+        { id: "dissent", name: "Dissent", status: "active", templates: [dissentMission] },
+        { id: "domination", name: "Domination", status: "coming-soon", templates: [] },
+        { id: "elite", name: "Elite", status: "coming-soon", templates: [] },
+    ],
+};

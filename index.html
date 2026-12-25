@@ -74,107 +74,7 @@
                     <p class="panel-instructions" id="form-instructions">Complete each field to assemble your story transmission.</p>
 
                     <form id="madlib-form" aria-describedby="form-instructions">
-                        <div class="inputs-grid">
-                            <label class="field" for="heroInputBox">
-                                <span>A hero name</span>
-                                <input id="heroInputBox" name="hero" type="text" required placeholder="Superman, Captain America...">
-                            </label>
-
-                            <label class="field" for="villainInputBox">
-                                <span>A villain name</span>
-                                <input id="villainInputBox" name="villain" type="text" required placeholder="Lex Luthor, Thanos...">
-                            </label>
-
-                            <label class="field" for="adjective1InputBox">
-                                <span>First adjective</span>
-                                <input id="adjective1InputBox" name="adjective1" type="text" required placeholder="Small, blue...">
-                            </label>
-
-                            <label class="field" for="locationInputBox">
-                                <span>Post-apocalyptic location</span>
-                                <input id="locationInputBox" name="apocalypticLocation" type="text" required placeholder="Wastelands, city ruins...">
-                            </label>
-
-                            <label class="field" for="weaponInputBox">
-                                <span>Sci-fi weapon</span>
-                                <input id="weaponInputBox" name="sciFiWeapon" type="text" required placeholder="Lightsaber, plasma gun...">
-                            </label>
-
-                            <label class="field" for="vehicleInputBox">
-                                <span>Type of vehicle</span>
-                                <input id="vehicleInputBox" name="vehicleType" type="text" required placeholder="Mercedes, BMW...">
-                            </label>
-
-                            <label class="field" for="alienInputBox">
-                                <span>An alien creature</span>
-                                <input id="alienInputBox" name="alienCreature" type="text" required placeholder="Klingon, Vulcan...">
-                            </label>
-
-                            <label class="field" for="verb1InputBox">
-                                <span>First verb</span>
-                                <input id="verb1InputBox" name="verb1" type="text" required placeholder="Dance, run...">
-                            </label>
-
-                            <label class="field" for="adjective2InputBox">
-                                <span>Second adjective</span>
-                                <input id="adjective2InputBox" name="adjective2" type="text" required placeholder="Frantically, surprisingly...">
-                            </label>
-
-                            <label class="field" for="artifactInputBox">
-                                <span>Name of powerful artifact</span>
-                                <input id="artifactInputBox" name="artifact" type="text" required placeholder="Infinity Stones, Vibranium...">
-                            </label>
-
-                            <label class="field" for="pluralNounInputBox">
-                                <span>A plural noun</span>
-                                <input id="pluralNounInputBox" name="pluralNoun" type="text" required placeholder="Puppies, bowling balls...">
-                            </label>
-
-                            <label class="field" for="verbIngInputBox">
-                                <span>Verb ending in -ing</span>
-                                <input id="verbIngInputBox" name="verbIng" type="text" required placeholder="Creating, exercising...">
-                            </label>
-
-                            <label class="field" for="explosionInputBox">
-                                <span>Type of explosion</span>
-                                <input id="explosionInputBox" name="explosion" type="text" required placeholder="Bombs, fire bursts...">
-                            </label>
-
-                            <label class="field" for="adjective3InputBox">
-                                <span>Third adjective</span>
-                                <input id="adjective3InputBox" name="adjective3" type="text" required placeholder="Fastest, tallest...">
-                            </label>
-
-                            <label class="field" for="bodyPartInputBox">
-                                <span>A body part</span>
-                                <input id="bodyPartInputBox" name="bodyPart" type="text" required placeholder="Arm, leg, knee...">
-                            </label>
-
-                            <label class="field" for="futureTechInputBox">
-                                <span>Futuristic technology</span>
-                                <input id="futureTechInputBox" name="futureTech" type="text" required placeholder="Hover cars, beam transporter...">
-                            </label>
-
-                            <label class="field" for="soundEffectInputBox">
-                                <span>Sound effect</span>
-                                <input id="soundEffectInputBox" name="soundEffect" type="text" required placeholder="Kablam, Splatt...">
-                            </label>
-
-                            <label class="field" for="verb2InputBox">
-                                <span>Second verb</span>
-                                <input id="verb2InputBox" name="verb2" type="text" required placeholder="Fry, simmer...">
-                            </label>
-
-                            <label class="field" for="battleCallInputBox">
-                                <span>Battle call</span>
-                                <input id="battleCallInputBox" name="battleCall" type="text" required placeholder="Hoorah, Banzai...">
-                            </label>
-
-                            <label class="field" for="adjective4InputBox">
-                                <span>Fourth adjective</span>
-                                <input id="adjective4InputBox" name="adjective4" type="text" required placeholder="Green, slimy...">
-                            </label>
-                        </div>
+                        <div id="mission-fields" class="inputs-grid"></div>
 
                         <div class="form-actions">
                             <button class="button button-primary" type="submit">Generate Transmission</button>
@@ -194,6 +94,44 @@
                     </header>
                     <p class="output-instructions">Your completed Dissent chronicle will appear below.</p>
                     <div id="story-output" class="story-output" role="region" aria-labelledby="output-title" aria-live="polite" aria-atomic="true" tabindex="0">Complete all transmission parameters, then generate your story.</div>
+
+                    <section class="cipher-panel" aria-labelledby="cipher-title" data-module="cipher-engine">
+                        <header class="cipher-heading">
+                            <div>
+                                <p class="eyebrow">SIGNAL ANALYSIS / PHASE 03</p>
+                                <h3 id="cipher-title">Ætherian Cipher Transmission</h3>
+                            </div>
+                            <p id="cipher-status" class="transmission-status" role="status" aria-live="polite">Awaiting transmission</p>
+                        </header>
+                        <p id="cipher-availability" class="cipher-availability">Approved cipher content is not yet available for this mission.</p>
+
+                        <div id="cipher-details" hidden>
+                            <h4>Encoded message</h4>
+                            <p id="cipher-message" class="cipher-message"></p>
+                            <div class="cipher-reference-grid">
+                                <section aria-labelledby="pathway-title">
+                                    <h4 id="pathway-title">Investigation pathway</h4>
+                                    <ol id="investigation-pathway"></ol>
+                                </section>
+                                <section aria-labelledby="evidence-title">
+                                    <h4 id="evidence-title">Evidence requirements</h4>
+                                    <ul id="evidence-requirements"></ul>
+                                </section>
+                            </div>
+                        </div>
+
+                        <label class="field cipher-translation-field" for="cipher-translation">
+                            <span>Citizen translation</span>
+                            <textarea id="cipher-translation" rows="3" disabled placeholder="Translation entry will be available when authored cipher content is approved."></textarea>
+                        </label>
+                        <p class="cipher-security-note">Local cipher checks are informational only and do not authorize mission access.</p>
+                        <div class="cipher-actions">
+                            <button class="button button-secondary" id="open-codexus" type="button" disabled>Access Ætherian Codexus</button>
+                            <button class="button button-secondary" id="validate-cipher" type="button" disabled>Validate Cipher</button>
+                            <button class="button button-secondary" id="next-destination" type="button" disabled>Next Investigation Destination</button>
+                        </div>
+                        <p id="cipher-validation-status" class="cipher-validation-status" role="status" aria-live="polite"></p>
+                    </section>
                 </section>
             </div>
         </main>
