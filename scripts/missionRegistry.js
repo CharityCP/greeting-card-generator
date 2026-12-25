@@ -213,6 +213,7 @@ export function configureMissionRegistry(
 ) {
     const baseUrl = normalizeArchiveBaseUrl(archiveBaseUrl);
     const localArchive = ["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname);
+    const productionArchive = baseUrl === PRODUCTION_ARCHIVE_BASE_URL;
     return {
         ...registry,
         factions: registry.factions.map((faction) => ({
@@ -231,9 +232,12 @@ export function configureMissionRegistry(
                             ...checkpoint,
                             destinationUrl: `${baseUrl}/${checkpoint.destinationFragment}`,
                             status: (
-                                (variant.id === "D-002" && enableD002Evidence)
-                                || (variant.id === "D-003" && enableD003Evidence)
-                            ) && localArchive
+                                (productionArchive && ["D-001", "D-002", "D-003"].includes(variant.id))
+                                || (localArchive && (
+                                    (variant.id === "D-002" && enableD002Evidence)
+                                    || (variant.id === "D-003" && enableD003Evidence)
+                                ))
+                            )
                                 ? "available"
                                 : checkpoint.status,
                         },

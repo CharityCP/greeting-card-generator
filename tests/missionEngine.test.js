@@ -203,7 +203,7 @@ describe("mission templates and cipher rotation", () => {
         ]);
     });
 
-    test("enables local Archive checkpoints while keeping unverified production checkpoints pending", () => {
+    test("enables published production checkpoints and keeps local overrides configurable", () => {
         const productionRegistry = configureMissionRegistry(missionRegistry);
         const localRegistry = configureMissionRegistry(
             missionRegistry,
@@ -230,11 +230,11 @@ describe("mission templates and cipher rotation", () => {
         });
         expect(productionVariants[1].investigationCheckpoint).toMatchObject({
             destinationUrl: "https://synth-nova-archive.netlify.app/#d002-investigation",
-            status: "pending-integration",
+            status: "available",
         });
         expect(productionVariants[2].investigationCheckpoint).toMatchObject({
             destinationUrl: "https://synth-nova-archive.netlify.app/#d003-investigation",
-            status: "pending-integration",
+            status: "available",
         });
         expect(localVariants.map((variant) => variant.investigationCheckpoint.destinationUrl)).toEqual([
             "http://localhost:5174/#d001-investigation",
@@ -250,6 +250,13 @@ describe("mission templates and cipher rotation", () => {
         expect(configureMissionRegistry(
             missionRegistry,
             "https://synth-nova-archive.netlify.app",
+            { enableD002Evidence: true, enableD003Evidence: true },
+        ).factions[1].templates[0].cipherVariants.map(
+            (variant) => variant.investigationCheckpoint.status,
+        )).toEqual(["available", "available", "available"]);
+        expect(configureMissionRegistry(
+            missionRegistry,
+            "https://staging.example",
             { enableD002Evidence: true, enableD003Evidence: true },
         ).factions[1].templates[0].cipherVariants.map(
             (variant) => variant.investigationCheckpoint.status,
