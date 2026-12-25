@@ -211,6 +211,7 @@ export function createMissionEngine(registry, repository, now = () => new Date()
             const investigationCheckpoints = variant.investigationCheckpoint
                 ? upsertById(state.investigationCheckpoints, {
                     ...variant.investigationCheckpoint,
+                    status: state.collectedEvidence.some((entry) => entry?.id === variant.investigationCheckpoint.id) ? "verified" : variant.investigationCheckpoint.status,
                     missionId,
                     cipherVariantId,
                     evidenceRequirements: variant.evidenceRequirements,
@@ -238,7 +239,43 @@ export function createMissionEngine(registry, repository, now = () => new Date()
         });
     }
 
+    function recordInvestigationEvidence(missionId, cipherVariantId, reference) {
+        const mission = findMission(registry, missionId);
+        const variant = mission.cipherVariants.find((item) => item.id === cipherVariantId);
+        const checkpoint = variant?.investigationCheckpoint;
+        if (!checkpoint || checkpoint.status !== "available" || !checkpoint.evidenceReference) {
+            return Promise.resolve({ valid: false, reason: "unavailable" });
+        }
+        return serialize(async () => {
+            const state = validatePersistedState(await repository.readState());
+            const translated = state.citizenIntelligenceJournal.entries.some((entry) =>
+                entry?.type === "cipher-translation-validated" && entry.missionId === missionId && entry.cipherVariantId === cipherVariantId
+            );
+            if (!translated) return { valid: false, reason: "locked", state };
+            if (typeof reference !== "string" || reference.trim().toUpperCase() !== checkpoint.evidenceReference.toUpperCase()) {
+                return { valid: false, reason: "incorrect", state };
+            }
+            if (state.collectedEvidence.some((entry) => entry?.id === checkpoint.id)) {
+                return { valid: true, state };
+            }
+            const verifiedAt = now();
+            const evidence = { id: checkpoint.id, missionId, cipherVariantId, reference: checkpoint.evidenceReference, verifiedAt };
+            const nextState = {
+                ...state,
+                collectedEvidence: appendUniqueById(state.collectedEvidence, evidence),
+                investigationCheckpoints: upsertById(state.investigationCheckpoints, { ...checkpoint, missionId, cipherVariantId, status: "verified", verifiedAt }),
+                citizenIntelligenceJournal: {
+                    ...state.citizenIntelligenceJournal,
+                    entries: appendUniqueById(state.citizenIntelligenceJournal.entries, { id: `evidence:${checkpoint.id}`, type: "archive-evidence-verified", missionId, cipherVariantId, verifiedAt }),
+                },
+            };
+            await repository.writeState(nextState);
+            return { valid: true, state: nextState };
+        });
+    }
+
     return {
+        recordInvestigationEvidence,
         generate,
         restore,
         resetCurrentTransmission,
@@ -248,13 +285,44 @@ export function createMissionEngine(registry, repository, now = () => new Date()
 }
 
 export function renderMissionNarrative(mission, answers) {
+    return renderMissionNarrativeParts(mission, answers)
+        .map((part) => part.text)
+        .join("");
+}
+
+export function renderMissionNarrativeParts(mission, answers) {
     validateMissionTemplate(mission);
-    return mission.narrativeTemplate.replace(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g, (_, name) => {
+    const parts = [];
+    const placeholderPattern = /\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g;
+    let previousIndex = 0;
+
+    for (const match of mission.narrativeTemplate.matchAll(placeholderPattern)) {
+        if (match.index > previousIndex) {
+            parts.push({
+                text: mission.narrativeTemplate.slice(previousIndex, match.index),
+                isCitizenInput: false,
+            });
+        }
+
+        const name = match[1];
         if (!Object.prototype.hasOwnProperty.call(answers, name)) {
             throw new MissionConfigurationError(`The mission narrative references an unknown field: ${name}.`);
         }
-        return answers[name];
-    });
+        if (typeof answers[name] !== "string") {
+            throw new MissionConfigurationError(`The mission narrative field ${name} must be a string.`);
+        }
+
+        parts.push({ text: answers[name], isCitizenInput: true });
+        previousIndex = match.index + match[0].length;
+    }
+
+    if (previousIndex < mission.narrativeTemplate.length) {
+        parts.push({
+            text: mission.narrativeTemplate.slice(previousIndex),
+            isCitizenInput: false,
+        });
+    }
+    return parts;
 }
 
 export function validateMissionTemplate(mission) {
@@ -323,8 +391,7 @@ function validateCipherVariants(mission) {
             || typeof variant.id !== "string"
             || ids.has(variant.id)
             || variant.missionId !== mission.id
-            || typeof variant.encodedMessage !== "string"
-            || !variant.encodedMessage.trim()
+            || !isValidEncodedMessage(variant.encodedMessage)
             || typeof variant.expectedTranslation !== "string"
             || !variant.expectedTranslation.trim()
             || !Array.isArray(variant.investigationPathway)
@@ -337,12 +404,45 @@ function validateCipherVariants(mission) {
                 && !isNonEmptyString(variant.investigationDirective)
             )
             || (
+                variant.missionNarrative !== undefined
+                && !isNonEmptyString(variant.missionNarrative)
+            )
+            || (
+                variant.discoveryLayer !== undefined
+                && (!Number.isInteger(variant.discoveryLayer) || variant.discoveryLayer < 1)
+            )
+            || (
+                variant.journalCheckpoints !== undefined
+                && (
+                    !Array.isArray(variant.journalCheckpoints)
+                    || variant.journalCheckpoints.length === 0
+                    || !variant.journalCheckpoints.every((checkpoint) =>
+                        isRecord(checkpoint)
+                        && isNonEmptyString(checkpoint.id)
+                        && isNonEmptyString(checkpoint.label)
+                        && ["discovered", "translated", "evidence", "reward", "locked"].includes(checkpoint.completion)
+                    )
+                )
+            )
+            || (
+                variant.discoveryTitle !== undefined
+                && !isNonEmptyString(variant.discoveryTitle)
+            )
+            || (
+                variant.discoveryReward !== undefined
+                && !isNonEmptyString(variant.discoveryReward)
+            )
+            || (
                 variant.investigationCheckpoint !== undefined
                 && (
                     !isRecord(variant.investigationCheckpoint)
                     || !isNonEmptyString(variant.investigationCheckpoint.id)
                     || !isNonEmptyString(variant.investigationCheckpoint.destination)
-                    || variant.investigationCheckpoint.status !== "pending-integration"
+                    || !["pending-integration", "available"].includes(variant.investigationCheckpoint.status)
+                    || (
+                        variant.investigationCheckpoint.destinationFragment !== undefined
+                        && !isNonEmptyString(variant.investigationCheckpoint.destinationFragment)
+                    )
                 )
             )
             || (
@@ -359,6 +459,30 @@ function validateCipherVariants(mission) {
         }
         ids.add(variant.id);
     }
+}
+
+function isValidEncodedMessage(message) {
+    if (isNonEmptyString(message)) {
+        return true;
+    }
+    return Array.isArray(message)
+        && message.length > 0
+        && message.every((glyph) => {
+            if (!isRecord(glyph) || !isNonEmptyString(glyph.alt)) {
+                return false;
+            }
+            if (glyph.kind === "image") {
+                if (!isNonEmptyString(glyph.src)) {
+                    return false;
+                }
+                try {
+                    return new URL(glyph.src, "https://synth-nova.invalid/").protocol === "https:";
+                } catch {
+                    return false;
+                }
+            }
+            return glyph.kind === "text" && isNonEmptyString(glyph.glyph);
+        });
 }
 
 function validateMissionRegistry(registry) {
