@@ -50,12 +50,12 @@ function fixtureAnswers(citizenSignal = "TEST_FIXTURE_INPUT", supportingDetail =
     return { citizenSignal, supportingDetail };
 }
 
-function dissentAnswers() {
+function dissentAnswers(prefix = "TEST_FIXTURE") {
     const mission = missionRegistry.factions
         .flatMap((faction) => faction.templates)
         .find((template) => template.factionId === "dissent");
     return Object.fromEntries(
-        mission.fields.map((field) => [field.name, `TEST_FIXTURE_${field.name.toUpperCase()}`]),
+        mission.fields.map((field) => [field.name, `${prefix}_${field.name.toUpperCase()}`]),
     );
 }
 
@@ -332,6 +332,8 @@ describe("mission templates and cipher rotation", () => {
             selections.push(transmission.cipherVariantId);
         }
 
+        expect(selections[0]).toBe("D-001");
+        expect(new Set(selections.slice(1, 3))).toEqual(new Set(["D-002", "D-003"]));
         for (let index = 0; index < selections.length; index += 3) {
             expect(new Set(selections.slice(index, index + 3))).toEqual(
                 new Set(["D-001", "D-002", "D-003"]),
@@ -345,6 +347,93 @@ describe("mission templates and cipher rotation", () => {
         expect(new Set(mission.cipherVariants.map((variant) => variant.id))).toEqual(
             new Set(["D-001", "D-002", "D-003"]),
         );
+    });
+
+    test("fresh Dissent progress starts with D-001 and citizen input selects D-002 or D-003 next", async () => {
+        const storage = new MemoryStorage();
+        const repository = createLocalStorageRepository(storage);
+        const mission = dissentMission();
+        const engine = createMissionEngine(missionRegistry, repository);
+        const first = await engine.generate(mission.id, dissentAnswers());
+
+        expect(first.cipherVariantId).toBe("D-001");
+        expect((await repository.readState()).rotationHistory[mission.id]).toEqual({
+            cycle: 0,
+            usedVariantIds: ["D-001"],
+            history: ["D-001"],
+        });
+
+        const savedState = storage.getItem(MISSION_STATE_KEY);
+        const nextVariants = new Set();
+        for (let index = 0; index < 30; index += 1) {
+            const citizenStorage = new MemoryStorage();
+            citizenStorage.setItem(MISSION_STATE_KEY, savedState);
+            const citizenEngine = createMissionEngine(
+                missionRegistry,
+                createLocalStorageRepository(citizenStorage),
+            );
+            const answers = dissentAnswers();
+            answers.battleCall = `TEST_FIXTURE_CITIZEN_${index % 2 === 0 ? "A" : "B"}`;
+            const next = await citizenEngine.generate(
+                mission.id,
+                answers,
+            );
+            nextVariants.add(next.cipherVariantId);
+            expect(["D-002", "D-003"]).toContain(next.cipherVariantId);
+        }
+        expect(nextVariants).toEqual(new Set(["D-002", "D-003"]));
+    });
+
+    test("existing Dissent citizens continue saved rotation and retain evidence and journal progress", async () => {
+        const storage = new MemoryStorage();
+        const repository = createLocalStorageRepository(storage);
+        const mission = dissentMission();
+        const engine = createMissionEngine(missionRegistry, repository);
+        const first = await engine.generate(mission.id, dissentAnswers());
+        const second = await engine.generate(mission.id, dissentAnswers("TEST_FIXTURE_SECOND"));
+        const saved = await repository.readState();
+        const existingEvidence = [{ missionId: mission.id, reference: "D001-B" }];
+        const existingJournalEntry = { id: "TEST_FIXTURE_SAVED_PROGRESS", type: "evidence-collected" };
+        await repository.writeState({
+            ...saved,
+            collectedEvidence: existingEvidence,
+            citizenIntelligenceJournal: {
+                ...saved.citizenIntelligenceJournal,
+                entries: [...saved.citizenIntelligenceJournal.entries, existingJournalEntry],
+            },
+        });
+
+        const refreshedEngine = createMissionEngine(
+            missionRegistry,
+            createLocalStorageRepository(storage),
+        );
+        const restored = await refreshedEngine.restore();
+        expect(restored.transmission.cipherVariantId).toBe(second.cipherVariantId);
+        expect(restored.state.rotationHistory[mission.id].history).toEqual([
+            first.cipherVariantId,
+            second.cipherVariantId,
+        ]);
+
+        const third = await refreshedEngine.generate(mission.id, dissentAnswers("TEST_FIXTURE_THIRD"));
+        expect(third.cipherVariantId).not.toBe("D-001");
+        expect(third.cipherVariantId).not.toBe(second.cipherVariantId);
+        const continuedState = await createLocalStorageRepository(storage).readState();
+        expect(continuedState.collectedEvidence).toEqual(existingEvidence);
+        expect(continuedState.citizenIntelligenceJournal.entries).toContainEqual(existingJournalEntry);
+    });
+
+    test("reset after the D-001 introduction does not restart the Dissent rotation", async () => {
+        const repository = createLocalStorageRepository(new MemoryStorage());
+        const engine = createMissionEngine(missionRegistry, repository);
+        const mission = dissentMission();
+        const first = await engine.generate(mission.id, dissentAnswers());
+        await engine.resetCurrentTransmission();
+        const resetState = await repository.readState();
+        const next = await engine.generate(mission.id, dissentAnswers("TEST_FIXTURE_AFTER_RESET"));
+
+        expect(first.cipherVariantId).toBe("D-001");
+        expect(resetState.rotationHistory[mission.id].history).toEqual(["D-001"]);
+        expect(next.cipherVariantId).not.toBe("D-001");
     });
 
     test("citizen input influences selection among eligible fixture variants", async () => {

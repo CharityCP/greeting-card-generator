@@ -7,6 +7,7 @@ const dissentMission = {
     title: "Dissent Mad Lib",
     status: "available",
     templateId: "dissent-story-v1",
+    introductoryCipherVariantId: "D-001",
     fields: [
         { name: "hero", inputId: "heroInputBox", label: "A hero name", placeholder: "Superman, Captain America..." },
         { name: "villain", inputId: "villainInputBox", label: "A villain name", placeholder: "Lex Luthor, Thanos..." },
