@@ -372,7 +372,10 @@ function validateCipherVariants(mission) {
         throw new MissionConfigurationError(`Mission ${mission.id} must define a cipherVariants array.`);
     }
     if (mission.cipherVariants.length === 0) {
-        if (mission.cipherContentStatus !== "awaiting-authorship") {
+        if (
+            mission.cipherContentStatus !== "awaiting-authorship"
+            || mission.introductoryCipherVariantId !== undefined
+        ) {
             throw new MissionConfigurationError(`Mission ${mission.id} has no approved cipher content.`);
         }
         return;
@@ -458,6 +461,13 @@ function validateCipherVariants(mission) {
             throw new MissionConfigurationError(`Mission ${mission.id} has an invalid cipher variant.`);
         }
         ids.add(variant.id);
+    }
+
+    if (
+        mission.introductoryCipherVariantId !== undefined
+        && (!isNonEmptyString(mission.introductoryCipherVariantId) || !ids.has(mission.introductoryCipherVariantId))
+    ) {
+        throw new MissionConfigurationError(`Mission ${mission.id} has an invalid introductory cipher variant.`);
     }
 }
 
@@ -554,6 +564,25 @@ function findMission(registry, missionId) {
 function selectNextCipher(mission, currentRotation, answers) {
     const variantIds = new Set(mission.cipherVariants.map((variant) => variant.id));
     validateRotation(currentRotation, variantIds, mission.id);
+
+    if (
+        mission.introductoryCipherVariantId
+        && currentRotation.cycle === 0
+        && currentRotation.usedVariantIds.length === 0
+        && currentRotation.history.length === 0
+    ) {
+        const variant = mission.cipherVariants.find(
+            (candidate) => candidate.id === mission.introductoryCipherVariantId,
+        );
+        return {
+            variant,
+            rotation: {
+                cycle: currentRotation.cycle,
+                usedVariantIds: [variant.id],
+                history: [variant.id],
+            },
+        };
+    }
 
     if (mission.cipherVariants.length === 1) {
         const variant = mission.cipherVariants[0];
