@@ -7,6 +7,7 @@ import {
     createMissionEngine,
     MissionConfigurationError,
     MissionInputError,
+    renderMissionNarrativeParts,
     validateMissionTemplate,
 } from "../scripts/missionEngine.js";
 import {
@@ -74,6 +75,13 @@ describe("mission templates and cipher rotation", () => {
         for (const value of Object.values(answers)) {
             expect(transmission.narrative).toContain(value);
         }
+        const narrativeParts = renderMissionNarrativeParts(mission, answers);
+        expect(narrativeParts.map((part) => part.text).join("")).toBe(transmission.narrative);
+        expect(narrativeParts.filter((part) => part.isCitizenInput).map((part) => part.text)).toEqual(
+            [...mission.narrativeTemplate.matchAll(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g)]
+                .map((match) => answers[match[1]]),
+        );
+        expect(transmission.narrative.split("\n\n")).toHaveLength(5);
         expect(transmission.cipherVariantId).toBe("D-001");
         expect(storage.writes).toBe(1);
     });

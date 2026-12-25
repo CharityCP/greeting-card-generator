@@ -1,4 +1,9 @@
-import { createMissionEngine, createLocalStorageRepository, MissionInputError } from "./missionEngine.js";
+import {
+    createMissionEngine,
+    createLocalStorageRepository,
+    MissionInputError,
+    renderMissionNarrativeParts,
+} from "./missionEngine.js";
 import { missionRegistry } from "./missionRegistry.js";
 
 const mission = missionRegistry.factions
@@ -124,6 +129,39 @@ function renderCipherUnavailable(message, status = "Awaiting transmission") {
 }
 
 renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");
+renderNarrativePlaceholder();
+
+function renderNarrativePlaceholder() {
+    const placeholder = document.createElement("p");
+    placeholder.className = "narrative-placeholder";
+    placeholder.textContent = initialStory;
+    storyOutput.replaceChildren(placeholder);
+}
+
+function renderNarrative(answers) {
+    storyOutput.replaceChildren();
+    let paragraph = document.createElement("p");
+    storyOutput.append(paragraph);
+
+    for (const part of renderMissionNarrativeParts(mission, answers)) {
+        const chunks = part.isCitizenInput ? [part.text] : part.text.split(/(\n\n)/);
+        for (const chunk of chunks) {
+            if (chunk === "\n\n") {
+                paragraph = document.createElement("p");
+                storyOutput.append(paragraph);
+            } else if (chunk) {
+                if (part.isCitizenInput) {
+                    const citizenWord = document.createElement("span");
+                    citizenWord.className = "citizen-word";
+                    citizenWord.textContent = chunk;
+                    paragraph.append(citizenWord);
+                } else {
+                    paragraph.append(document.createTextNode(chunk));
+                }
+            }
+        }
+    }
+}
 
 function renderCipher(variant, isValidated = false) {
     if (!variant) {
@@ -165,7 +203,7 @@ function renderList(list, entries) {
 }
 
 function renderTransmission(transmission, cipherVariant) {
-    storyOutput.textContent = transmission.narrative;
+    renderNarrative(transmission.answers);
     storyOutput.classList.add("has-transmission");
     transmissionStatus.textContent = "Transmission restored";
     renderCipher(cipherVariant, transmission.cipherValidated === true);
@@ -309,7 +347,7 @@ form.addEventListener("reset", (event) => {
             for (const input of form.querySelectorAll("input")) {
                 input.value = "";
             }
-            storyOutput.textContent = initialStory;
+            renderNarrativePlaceholder();
             storyOutput.classList.remove("has-transmission");
             transmissionStatus.textContent = "Awaiting input";
             renderCipherUnavailable("Generate a Dissent transmission to reveal D-001.");

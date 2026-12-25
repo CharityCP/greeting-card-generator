@@ -30,22 +30,22 @@ const dissentMission = {
         { name: "adjective4", inputId: "adjective4InputBox", label: "Fourth adjective", placeholder: "Green, slimy..." },
     ],
     narrativeTemplate: `Long after the world had been destroyed, the last survivors lived among the ruins of {{apocalypticLocation}}. `
-        + `The forces of good, led by {{hero}}, a brave warrior carrying the {{artifact}}. `
+        + `The forces of good, led by {{hero}}, a brave warrior carrying the {{artifact}}.\n\n`
         + `Their great enemy was {{villain}}, the ruler of the {{adjective1}} empire. `
         + `"Today our world ends!" shouted {{villain}}. `
         + `{{hero}} stepped forward. `
-        + `"I will never let you destroy what remains of humanity." `
+        + `"I will never let you destroy what remains of humanity."\n\n`
         + `The battle began. {{hero}} raced into the fight in a {{vehicleType}}, `
         + `while a {{alienCreature}} blocked the path. `
         + `The hero began {{verbIng}} across the battlefield, while {{pluralNoun}} flew through the air. `
         + `Suddenly, a massive {{explosion}} rocked the ground. `
         + `"{{battleCall}}!" yelled {{hero}}, using a mysterious {{futureTech}}. `
-        + `The hero managed to {{verb1}} directly toward the enemy fortress. `
+        + `The hero managed to {{verb1}} directly toward the enemy fortress.\n\n`
         + `But {{villain}} was waiting. `
         + `The villain raised a {{sciFiWeapon}} and fired. {{soundEffect}}! `
         + `The blast struck {{hero}} in the {{bodyPart}}, knocking them to the ground. `
         + `"You're finished!" laughed {{villain}}. `
-        + `But the hero stood back up. `
+        + `But the hero stood back up.\n\n`
         + `With an expression of {{adjective2}}, {{hero}} raised the {{artifact}} `
         + `and it began to glow with {{adjective4}} energy. `
         + `The villain charged. The hero charged. `

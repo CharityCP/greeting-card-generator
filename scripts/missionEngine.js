@@ -285,13 +285,44 @@ export function createMissionEngine(registry, repository, now = () => new Date()
 }
 
 export function renderMissionNarrative(mission, answers) {
+    return renderMissionNarrativeParts(mission, answers)
+        .map((part) => part.text)
+        .join("");
+}
+
+export function renderMissionNarrativeParts(mission, answers) {
     validateMissionTemplate(mission);
-    return mission.narrativeTemplate.replace(/\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g, (_, name) => {
+    const parts = [];
+    const placeholderPattern = /\{\{([A-Za-z][A-Za-z0-9_]*)\}\}/g;
+    let previousIndex = 0;
+
+    for (const match of mission.narrativeTemplate.matchAll(placeholderPattern)) {
+        if (match.index > previousIndex) {
+            parts.push({
+                text: mission.narrativeTemplate.slice(previousIndex, match.index),
+                isCitizenInput: false,
+            });
+        }
+
+        const name = match[1];
         if (!Object.prototype.hasOwnProperty.call(answers, name)) {
             throw new MissionConfigurationError(`The mission narrative references an unknown field: ${name}.`);
         }
-        return answers[name];
-    });
+        if (typeof answers[name] !== "string") {
+            throw new MissionConfigurationError(`The mission narrative field ${name} must be a string.`);
+        }
+
+        parts.push({ text: answers[name], isCitizenInput: true });
+        previousIndex = match.index + match[0].length;
+    }
+
+    if (previousIndex < mission.narrativeTemplate.length) {
+        parts.push({
+            text: mission.narrativeTemplate.slice(previousIndex),
+            isCitizenInput: false,
+        });
+    }
+    return parts;
 }
 
 export function validateMissionTemplate(mission) {
